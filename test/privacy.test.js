@@ -99,6 +99,12 @@ const SCRIPT_ALLOWLIST = [
   {
     file: 'scripts/consistency.js',
     rule: 'output-sensitive',
+    call: "log(`Providers: transcription ${isVoiceNote ? tr.mode : 'not used (typed answer)'}, scoring ${llm.mode}.`)",
+    reason: 'consistency.js provider-mode note; isVoiceNote is a boolean that picks a fixed phrase or the mode name',
+  },
+  {
+    file: 'scripts/consistency.js',
+    rule: 'output-sensitive',
     call: 'log(advice.text)',
     reason: 'consistency.js prints fixed threshold advice built from part spreads (thresholdAdvice), not answer text',
   },

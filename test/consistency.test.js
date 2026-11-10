@@ -132,3 +132,57 @@ test('CLI rejects missing and unsupported files with exit code 2', () => {
   assert.strictEqual(odd.status, 2);
   assert.match(odd.stderr, /Unsupported file type/);
 });
+
+test('CLI prints both provider modes in demo mode', () => {
+  const env = { ...cleanEnv(), OPENAI_API_KEY: '', ANTHROPIC_API_KEY: '' };
+  const r = spawnSync(process.execPath, [SCRIPT, '1'], { env, encoding: 'utf8' });
+  assert.ok(r.status === 0 || r.status === 1, r.stderr);
+  assert.match(r.stdout, /Providers: transcription not used \(typed answer\), scoring mock\./);
+  assert.match(r.stdout, /run 1:/);
+});
+
+test('CLI refuses to score the built-in sample on a real Anthropic key when a voice note cannot be transcribed', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nexus-consistency-'));
+  const audio = path.join(dir, 'answer.webm');
+  fs.writeFileSync(audio, Buffer.from([0x1a, 0x45, 0xdf, 0xa3, 1, 2, 3, 4]));
+  const calls = path.join(dir, 'fetch-calls.log');
+  // Preloaded stub: any network call is recorded and fails, so nothing ever leaves the machine.
+  const stub = path.join(dir, 'no-fetch.js');
+  fs.writeFileSync(
+    stub,
+    `globalThis.fetch = async (url) => { require('node:fs').appendFileSync(${JSON.stringify(calls)}, String(url) + '\\n'); ` +
+      `throw new Error('network disabled in test'); };\n`,
+  );
+  // Empty OPENAI_API_KEY (not unset) so a local .env cannot fill it in. The Anthropic key is a dummy.
+  const env = { ...cleanEnv(), OPENAI_API_KEY: '', ANTHROPIC_API_KEY: 'dummy-test-key-not-real' };
+  try {
+    const r = spawnSync(process.execPath, ['--require', stub, SCRIPT, '3', '--file', audio], { env, encoding: 'utf8', cwd: dir });
+    assert.strictEqual(r.status, 2, r.stdout + r.stderr);
+    assert.match(r.stdout, /Providers: transcription mock, scoring anthropic\./);
+    assert.match(r.stderr, /OPENAI_API_KEY is not set, so your voice note can't be transcribed; this would score the built-in sample instead\./);
+    assert.match(r.stderr, /Add the key to \.env, or pass a typed \.txt answer\./);
+    assert.doesNotMatch(r.stdout, /run 1/);
+    assert.doesNotMatch(r.stdout, /scoring calls? on your Anthropic key/);
+    assert.ok(!fs.existsSync(calls), 'a network call was made');
+    assert.ok(!(r.stdout + r.stderr).includes('dummy-test-key-not-real'), 'key value printed');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('CLI scoring failures carry the score-file hint', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nexus-consistency-'));
+  const file = path.join(dir, 'answer.txt');
+  fs.writeFileSync(file, TEXT);
+  const stub = path.join(dir, 'auth-fail.js');
+  fs.writeFileSync(stub, `globalThis.fetch = async () => new Response('{}', { status: 401, headers: { 'content-type': 'application/json' } });\n`);
+  const env = { ...cleanEnv(), OPENAI_API_KEY: '', ANTHROPIC_API_KEY: 'dummy-test-key-not-real' };
+  try {
+    const r = spawnSync(process.execPath, ['--require', stub, SCRIPT, '1', '--file', file], { env, encoding: 'utf8', cwd: dir });
+    assert.strictEqual(r.status, 2, r.stdout + r.stderr);
+    assert.match(r.stdout, /Providers: transcription not used \(typed answer\), scoring anthropic\./);
+    assert.match(r.stderr, /Scoring failed: .*Check the API key in \.env/);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});

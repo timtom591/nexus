@@ -182,8 +182,9 @@ async function run(runs, { callLLM, sampleTranscript, question, fluencyMeasured 
   return { totals, parts, ...s, ok, advice };
 }
 
-async function loadAnswer(file) {
-  const { typedTranscript, AUDIO_MIME } = require(path.join(ROOT, 'scripts', 'score-file.js'));
+// Reads and checks the answer file. Transcription happens later, after the provider check.
+function readAnswerFile(file) {
+  const { AUDIO_MIME } = require(path.join(ROOT, 'scripts', 'score-file.js'));
   const filePath = path.resolve(file);
   const ext = path.extname(filePath).toLowerCase();
   const isText = ext === '.txt' || ext === '.md';
@@ -196,12 +197,17 @@ async function loadAnswer(file) {
     throw new UserError(`Could not read the file: ${file}`);
   }
   if (!bytes.length) throw new UserError('The file is empty.');
+  return { bytes, mime, isText };
+}
+
+async function loadAnswer({ bytes, mime, isText }) {
+  const { typedTranscript, describeFailure } = require(path.join(ROOT, 'scripts', 'score-file.js'));
   if (isText) return { transcript: typedTranscript(bytes.toString('utf8')), fluencyMeasured: false, isText };
   const tr = require(path.join(ROOT, 'server', 'providers', 'transcribe.js'));
   try {
     return { transcript: await tr.transcribe(bytes, mime), fluencyMeasured: true, isText };
   } catch (err) {
-    throw new UserError(`Transcription failed: ${err && err.code ? err.code : 'error'}.`, 2);
+    throw new UserError(describeFailure('Transcription', err), 2);
   }
 }
 
@@ -229,15 +235,32 @@ async function main(argv, log = console.log) {
     // No .env is fine: demo mode.
   }
   const llm = require(path.join(ROOT, 'server', 'providers', 'llm'));
+  const tr = require(path.join(ROOT, 'server', 'providers', 'transcribe.js'));
+  const { describeFailure } = require(path.join(ROOT, 'scripts', 'score-file.js'));
   const question = pickQuestion(opts.question);
 
+  const file = opts.file ? readAnswerFile(opts.file) : null;
+  const isVoiceNote = Boolean(file && !file.isText);
+
+  log(`Providers: transcription ${isVoiceNote ? tr.mode : 'not used (typed answer)'}, scoring ${llm.mode}.`);
+  // Without an OpenAI key the transcriber quietly returns the built-in sample. Scoring that on a
+  // real Anthropic key would spend money on the wrong answer, so stop before any call is made.
+  if (isVoiceNote && tr.mode === 'mock' && llm.mode !== 'mock') {
+    throw new UserError(
+      "OPENAI_API_KEY is not set, so your voice note can't be transcribed; this would score the built-in " +
+        'sample instead. Add the key to .env, or pass a typed .txt answer.',
+      2,
+    );
+  }
+
   let answer = { transcript: null, fluencyMeasured: true, isText: false };
-  if (opts.file) answer = await loadAnswer(opts.file);
+  if (file) answer = await loadAnswer(file);
 
   const what = opts.file ? 'your answer' : 'the built-in sample answer';
-  log(`LLM mode: ${llm.mode}. Scoring ${what} ${opts.runs} time${opts.runs === 1 ? '' : 's'}.`);
+  log(`Scoring ${what} ${opts.runs} time${opts.runs === 1 ? '' : 's'}.`);
   if (llm.mode === 'mock') log('DEMO: no Anthropic key, so these are sample scores and the spread means nothing.');
   else log(`This makes ${opts.runs} scoring call${opts.runs === 1 ? '' : 's'} on your Anthropic key.`);
+  if (isVoiceNote && tr.mode === 'mock') log('DEMO: no OpenAI key, so the built-in sample transcript is scored, not your voice note.');
   if (answer.isText) log('Typed answer: fluency is not measured, so totals are out of 85.');
 
   try {
@@ -251,7 +274,7 @@ async function main(argv, log = console.log) {
     return result.ok ? 0 : 1;
   } catch (err) {
     if (err instanceof UserError) throw err;
-    throw new UserError(`Scoring failed: ${err && err.code ? err.code : 'error'}`, 2);
+    throw new UserError(describeFailure('Scoring', err), 2);
   }
 }
 

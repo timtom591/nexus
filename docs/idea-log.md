@@ -40,3 +40,16 @@ Council verdict: build almost nothing, and only what makes the founder's real-ke
 Also written for the founder, not built: `docs/next-7-days.md`, the ordered steps from the price decision to Gate 1 on 16 Nov.
 
 Blind spots raised for the founder, which only they can close: the provider data-processing and retention terms, naming the host on the privacy page, the ICO fee, any measurement of bias, and a deploy date (about 17 Nov) after which 20 payments by 7 Dec is unlikely.
+
+## Round 3 (10 Nov 2026)
+
+The idea agent proposed four candidates. One was a defect checked against the Claude API reference and fixed straight away, outside the council (v2.11). Three advisors judged the other three. They agreed on every verdict, so the peer-review stage was skipped this round.
+
+| # | Idea | Verdict | Reason |
+|---|---|---|---|
+| 1 | Scoring request rejected by the current model | Fixed as a defect (v2.11) | `temperature: 0` returns a 400 on `claude-sonnet-5-5`, and a 1500-token limit is too small once the model thinks. The first real call would have failed. |
+| 3 | `consistency.js` could score the sample instead of your recording | Approved, reduced (v2.13) | Unanimous. With no OpenAI key, the Day 1 command would have made paid calls on the built-in sample and reported a fake spread. It now refuses before any call. |
+| 4 | `STATS_TOKEN` missing from `render.yaml` | Approved (v2.12) | Unanimous. Otherwise the repeat-user count can't be read after deploy. Added a warning that free-plan sleeps reset the count. |
+| 2 | Free key check script | Rejected | Two advisors rejected it and the third accepted only a cut-down version. A passing check can't catch request-shape errors like #1, a bad key or model costs nothing on the first real call, and that call already gives a hint. |
+
+The contrarian and the executor both said to stop building after this round: the bottleneck is the founder's real-key test, the DMs and the payment link.

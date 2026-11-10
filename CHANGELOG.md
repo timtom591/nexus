@@ -2,6 +2,20 @@
 
 Versions are named `v<major>.<minor>`. The minor number goes up for small changes, the major number for big ones such as new features. Each version has its own branch and git tag.
 
+## v2.13: the variance check refuses to score the sample in place of your recording
+
+Round 3, council candidate 3 (approved by all three advisors, reduced).
+
+**The bug:** with a voice note, no `OPENAI_API_KEY` and a real `ANTHROPIC_API_KEY`, transcription quietly fell back to the built-in sample transcript. `scripts/consistency.js` printed only the scoring mode, then made N paid scoring calls on the sample, and the spread it reported was for the wrong answer.
+
+**Changed**
+- Both provider modes are printed first, as `score-file.js` already did.
+- An audio file with mock transcription and real scoring is refused with exit 2 and a plain message, before any transcription or scoring call.
+- Failures go through `score-file.js`'s `describeFailure`, now exported, so they come with a hint.
+- One new privacy-scan exception covers the mode line, which prints only fixed phrases and mode names.
+
+**Verified:** 3 new tests: modes shown in demo mode; the refusal with a dummy key and a recording network stub, with no network call and no "run 1" line; and a 401 that shows the key hint. Run by hand with a dummy Anthropic key, it refused with exit 2. 422 tests pass, 1 todo.
+
 ## v2.12: STATS_TOKEN in render.yaml, and a warning about resets
 
 Round 3, council candidate 4 (approved by all three advisors).

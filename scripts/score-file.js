@@ -245,7 +245,7 @@ async function main(argv, io = {}) {
   return 0;
 }
 
-module.exports = { main, parseArgs, typedTranscript, AUDIO_MIME };
+module.exports = { main, parseArgs, typedTranscript, describeFailure, AUDIO_MIME };
 
 if (require.main === module) {
   main(process.argv.slice(2)).then(
