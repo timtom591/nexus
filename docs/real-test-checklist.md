@@ -34,7 +34,13 @@ Write down roughly how many "ums" you said, so you can compare later.
 
 ## 4. Score spread over 5 runs
 
-Pick one recorded answer and score it five times with `node scripts/consistency.js`. The aim is to see how much the same answer moves around. Copy the totals into this table.
+Pick one recorded answer and score it five times:
+
+```
+node scripts/consistency.js 5 --file path/to/answer.m4a
+```
+
+A voice note is transcribed once and then scored five times, so this costs one transcription and five scoring calls. The script prints a table of every run with the spread for each part, and tells you whether the retry panel's "similar" setting is wide enough. Copy the numbers into this table.
 
 | Run | Total | STAR | Answers the question | Fluency | Values | Role |
 |---|---|---|---|---|---|---|
@@ -45,7 +51,7 @@ Pick one recorded answer and score it five times with `node scripts/consistency.
 | 5 | | | | | | |
 | **Highest minus lowest** | | | | | | |
 
-Rule of thumb: if the total moves by more than 8 points between runs of the same answer, the score is too wobbly to show to testers. Fluency should be identical every time, because it is worked out by fixed rules, not by the AI. If it changes, something is wrong.
+Rule of thumb: if the total moves by more than 6 points (about ±3) between runs of the same answer, the score is too wobbly to show to testers. Fluency should be identical every time, because it is worked out by fixed rules, not by the AI. If it changes, something is wrong.
 
 ## 5. What to write in docs/demand-ledger.md
 

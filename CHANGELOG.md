@@ -2,6 +2,25 @@
 
 Versions are named `v<major>.<minor>`. The minor number goes up for small changes, the major number for big ones such as new features. Each version has its own branch and git tag.
 
+## v2.2: variance kit
+
+What this version is for: the retry coach (v2.0) can only be trusted if we know how much a score moves when the answer has not changed. The consistency check could not measure that on a real answer: it only scored a built-in sample and never read `.env`, so it always ran in demo mode, and step 4 of the real-test checklist could not be done.
+
+**Changed**
+- `node scripts/consistency.js [runs] --file <answer>` scores your own answer. A typed answer (.txt, .md) is scored out of 85 with fluency left out; a voice note is transcribed once and then scored repeatedly, so a 5-run check costs one transcription and five scoring calls. `--question` picks the question, by id or as text.
+- Keys are read from `.env`, the same way `scripts/score-file.js` does. Before scoring, the script says how many calls it will make on the Anthropic key, or that it is in demo mode and the spread means nothing.
+- The output is a table of every run with the spread of the total and of each part (structure, answering the question, fluency, company fit, role fit). It warns if fluency moves, because fluency is worked out by fixed rules.
+- The pass mark is now 6 points of total spread (about ±3), matching the 4-week plan, instead of 8.
+- It compares the biggest part spread with the retry panel's "similar" setting (1 point, in `public/compare.js`) and says whether to raise it. The setting itself is unchanged until a real run gives a number.
+- It prints numbers only: never the transcript, quotes or keys.
+- `docs/real-test-checklist.md` step 4 now gives the exact command.
+
+**Verified (demo mode):** the sample and a typed answer file both score and print the table; bad options, a missing file and an unsupported file exit with code 2; the answer text never appears in the output. 7 new tests; 344 pass.
+
+**Still unverified:** a real run. The first real spread will show whether 1 point is a sensible "similar" band; in demo mode the scores never move, so the spread is always 0.
+
+**Needed from you:** the API keys in `.env`, then `node scripts/consistency.js 5 --file <one of your recordings>`.
+
 ## v2.1: work log in the README
 
 Documentation only. The README has a new "Work log" section saying what is being built in the current session, what is planned next and what is done, newest first. It will be updated with every version. No code changed; the 337 tests are unaffected.

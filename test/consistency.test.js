@@ -1,0 +1,134 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert');
+const path = require('node:path');
+const fs = require('node:fs');
+const os = require('node:os');
+const { spawnSync } = require('node:child_process');
+
+const c = require('../scripts/consistency');
+const { SIMILAR_MAX_DIFF } = require('../public/compare.js');
+
+const SCRIPT = path.join(__dirname, '..', 'scripts', 'consistency.js');
+const TEXT = 'In my last job our deployment pipeline kept failing before launch. I was asked to fix it. ' +
+  'I traced the failures to a flaky test, rewrote it and added a retry check. ' +
+  'Releases then went out on time for six months. I learned to investigate before guessing.';
+const quiet = () => {};
+
+function transcript(text) {
+  const words = text.split(/\s+/).map((w, i) => ({ word: w, start: i * 0.4, end: i * 0.4 + 0.3 }));
+  return { text, durationSec: words.length * 0.4, words };
+}
+
+const sub = (score) => ({ score, quote: 'I traced the failures to a flaky test', tip: 'Be specific.' });
+
+// Fake model: each call returns the next set of {star, values} scores.
+function fakeLLM(seq) {
+  let i = 0;
+  return async () => {
+    const s = seq[i++ % seq.length];
+    return JSON.stringify({
+      star: { situation: sub(s.star), action: sub(s.star), result: sub(s.star), takeaway: sub(0) },
+      answersQuestion: { direct: sub(5), onTopic: sub(5), complete: sub(5) },
+      values: sub(s.values),
+      role: sub(8),
+      topTwoFixes: ['a', 'b'],
+    });
+  };
+}
+
+function cleanEnv() {
+  const env = { ...process.env };
+  delete env.ANTHROPIC_API_KEY;
+  delete env.OPENAI_API_KEY;
+  return env;
+}
+
+test('pass mark is 6 points of total spread (the plan\'s +/-3)', () => {
+  assert.strictEqual(c.MAX_SPREAD, 6);
+});
+
+test('parseArgs reads runs, --file and --question and rejects junk', () => {
+  assert.deepStrictEqual(c.parseArgs([]), { runs: 5, file: null, question: null });
+  assert.deepStrictEqual(c.parseArgs(['3', '--file', 'a.txt', '--question', 'q-1']), { runs: 3, file: 'a.txt', question: 'q-1' });
+  assert.deepStrictEqual(c.parseArgs(['--file', 'a.txt', 'runs=7']), { runs: 7, file: 'a.txt', question: null });
+  for (const bad of [['--file'], ['--nope'], ['0'], ['3', '4'], ['--question', '--file']]) {
+    assert.throws(() => c.parseArgs(bad), c.UserError, JSON.stringify(bad));
+  }
+});
+
+test('per-part spread is reported for every part, with the right maximum', async () => {
+  const r = await c.run(3, {
+    callLLM: fakeLLM([{ star: 3, values: 5 }, { star: 4, values: 9 }, { star: 3, values: 6 }]),
+    sampleTranscript: transcript(TEXT),
+    log: quiet,
+  });
+  const by = Object.fromEntries(r.parts.map((p) => [p.key, p]));
+  assert.deepStrictEqual(Object.keys(by), ['star', 'answersQuestion', 'fluency', 'values', 'role']);
+  assert.strictEqual(by.star.outOf, 30);
+  assert.strictEqual(by.star.spread, 3); // 9, 12, 9
+  assert.strictEqual(by.values.spread, 4);
+  assert.strictEqual(by.values.outOf, 15);
+  assert.strictEqual(by.fluency.outOf, 15);
+  assert.strictEqual(by.fluency.spread, 0, 'fluency is rule based and must not move');
+  assert.strictEqual(by.answersQuestion.spread, 0);
+  assert.strictEqual(r.spread, 7);
+  assert.strictEqual(r.ok, false);
+});
+
+test('threshold advice flags a part that moves more than the retry panel\'s "similar" band', () => {
+  const parts = [
+    { key: 'star', label: 'Structure', spread: 0 },
+    { key: 'fluency', label: 'Fluency', spread: 9 }, // ignored: rule based
+    { key: 'values', label: 'Company fit', spread: SIMILAR_MAX_DIFF + 2 },
+  ];
+  const bad = c.thresholdAdvice(parts, SIMILAR_MAX_DIFF);
+  assert.strictEqual(bad.ok, false);
+  assert.strictEqual(bad.largest.key, 'values');
+  assert.match(bad.text, /Raise SIMILAR_MAX_DIFF/);
+  const good = c.thresholdAdvice([{ key: 'star', label: 'Structure', spread: SIMILAR_MAX_DIFF }], SIMILAR_MAX_DIFF);
+  assert.strictEqual(good.ok, true);
+  assert.match(good.text, /wide enough/);
+});
+
+test('typed answers leave fluency out and total out of 85', async () => {
+  const r = await c.run(2, {
+    callLLM: fakeLLM([{ star: 3, values: 5 }]),
+    sampleTranscript: transcript(TEXT),
+    fluencyMeasured: false,
+    log: quiet,
+  });
+  assert.ok(!r.parts.some((p) => p.key === 'fluency'));
+  const withFluency = await c.run(1, { callLLM: fakeLLM([{ star: 3, values: 5 }]), sampleTranscript: transcript(TEXT), log: quiet });
+  const fl = withFluency.parts.find((p) => p.key === 'fluency').scores[0];
+  assert.strictEqual(r.totals[0], withFluency.totals[0] - fl);
+});
+
+test('CLI scores a typed answer file in demo mode and never prints the answer', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nexus-consistency-'));
+  const file = path.join(dir, 'answer.txt');
+  fs.writeFileSync(file, TEXT);
+  try {
+    const r = spawnSync(process.execPath, [SCRIPT, '2', '--file', file], { env: cleanEnv(), encoding: 'utf8', cwd: dir });
+    assert.strictEqual(r.status, 0, r.stderr);
+    assert.match(r.stdout, /Scoring your answer 2 times/);
+    assert.match(r.stdout, /DEMO/);
+    assert.match(r.stdout, /out of 85/);
+    assert.match(r.stdout, /Structure \/30/);
+    assert.match(r.stdout, /SIMILAR|"similar"/);
+    assert.ok(!r.stdout.includes('flaky test'), 'transcript text leaked into output');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('CLI rejects missing and unsupported files with exit code 2', () => {
+  const env = cleanEnv();
+  const missing = spawnSync(process.execPath, [SCRIPT, '1', '--file', '/nonexistent/x.txt'], { env, encoding: 'utf8' });
+  assert.strictEqual(missing.status, 2);
+  assert.match(missing.stderr, /Could not read/);
+  const odd = spawnSync(process.execPath, [SCRIPT, '1', '--file', SCRIPT], { env, encoding: 'utf8' });
+  assert.strictEqual(odd.status, 2);
+  assert.match(odd.stderr, /Unsupported file type/);
+});
