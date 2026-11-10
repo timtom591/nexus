@@ -2,6 +2,20 @@
 
 Versions are named `v<major>.<minor>`. The minor number goes up for small changes, the major number for big ones such as new features. Each version has its own branch and git tag.
 
+## v2.0: retry coach
+
+What this version is for: repeat use is half the kill rule, and the app had no reason to come back for a second go. After a report, "Try the same question again" now leads to a short comparison with the last attempt. A big new feature, so the major number goes up.
+
+**Added**
+- A "Compared with your last attempt" panel under the two fixes on a second (or later) attempt at the same question. It compares the five parts (structure, answering the question, fluency, company fit, role fit) and the fluency numbers, with the words up, down or similar, not colour alone. A change of 1 point or less counts as similar.
+- On purpose, there is no total-score difference and no "improved by X points" anywhere, because the scoring model is not validated and its output can move between runs. The panel always says: "Scores can move between attempts even when the answer is about the same, so treat small changes as noise." In demo mode it also says "Demo mode: these changes are not real."
+- The previous attempt is kept in one in-memory variable (scores and fluency numbers only, no quotes or transcript). It is never written to browser storage or sent anywhere, and it is cleared when you pick a different question or go back to the start.
+- `public/compare.js` holds the comparison logic as a pure function with its own tests; the new colours are covered by the contrast tests in both themes.
+
+**Verified in Chrome (demo mode):** no panel on a first attempt; the panel appears on the second attempt with the same question kept; the demo-mode line, the caveat and all five rows show; no total difference appears; the browser's stored items are unchanged.
+
+**Still unverified:** how much a real score moves between runs (the variance kit planned next will measure this), and a real phone.
+
 ## v1.10: pilot tracker and a privacy check you can run
 
 What this version is for: round 1 of the build loop (an idea agent proposes, an expert council approves or rejects, builders build; see `docs/idea-log.md`). The council approved two items for this version.

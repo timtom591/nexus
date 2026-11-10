@@ -136,6 +136,40 @@ test('styles.css stays within the strict CSP: no imports, no external urls, no w
   assert.ok(!/@font-face/i.test(CSS), '@font-face found');
 });
 
+// Retry coach panel (.compare-*): every colour pair it uses, so a future edit cannot slip below AA.
+const COMPARE_PAIRS = [
+  ['--text', '--surface', TEXT, 'compare panel text on card'],
+  ['--text-muted', '--surface', TEXT, 'compare last-time numbers and caveat on card'],
+  ['--on-primary-soft', '--primary-soft', TEXT, 'compare "up"/"down" tag text'],
+  ['--primary', '--primary-soft', UI, 'compare "up"/"down" tag border'],
+  ['--text-muted', '--surface-2', TEXT, 'compare "similar" tag text'],
+  ['--border-strong', '--surface-2', UI, 'compare "similar" tag border'],
+  ['--warn-text', '--warn-bg', TEXT, 'compare demo-mode line text'],
+  ['--warn-border', '--warn-bg', UI, 'compare demo-mode line border'],
+  ['--primary', '--surface', UI, 'compare panel accent rule on card']
+];
+
+for (const [name, theme] of [['light', light], ['dark', dark]]) {
+  for (const [fg, bg, min, what] of COMPARE_PAIRS) {
+    test(`${name}: ${what} (${fg} on ${bg}) is at least ${min}:1`, () => {
+      assert.ok(theme[fg] && theme[bg], `${name}: ${fg} or ${bg} is not defined`);
+      const ratio = contrast(theme[fg], theme[bg]);
+      assert.ok(ratio >= min, `${name}: ${fg} on ${bg} is ${ratio.toFixed(2)}:1, needs ${min}:1`);
+    });
+  }
+}
+
+test('compare panel rules only use defined colour tokens and no inline-style hooks', () => {
+  const rules = CSS.match(/\.compare-[^{]*\{[^}]*\}/g) || [];
+  assert.ok(rules.length > 0, 'no .compare-* rules found');
+  for (const rule of rules) {
+    for (const m of rule.matchAll(/var\((--[a-z0-9-]+)\)/gi)) {
+      assert.ok(light[m[1]] !== undefined, `${m[1]} used in ${rule.split('{')[0].trim()} is not defined`);
+    }
+    assert.ok(!/#[0-9a-f]{3,8}\b/i.test(rule), `hard-coded colour in ${rule.split('{')[0].trim()}`);
+  }
+});
+
 test('reduced motion and focus styles are present', () => {
   assert.match(CSS, /@media\s*\(prefers-reduced-motion:\s*reduce\)/);
   assert.match(CSS, /:focus-visible\s*\{[^}]*outline:/);

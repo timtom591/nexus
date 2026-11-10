@@ -37,6 +37,12 @@
   };
   var sampleBusy = false;
 
+  // Retry coach: the previous attempt's scores, kept in this variable only. Never written to
+  // localStorage, sessionStorage, cookies, IndexedDB or the server. It holds numbers only (no
+  // transcript text, no quotes), and is cleared when the person goes back to the start, picks
+  // another question, or reloads the page.
+  var lastAttempt = null; // { questionId, report } | null
+
   // Season pass state. passCode is held in memory; localStorage is only a convenience.
   var PASS_KEY = 'interview-practice-pass-code';
   var PASS_CODE_RE = /^[A-Za-z0-9._-]{1,400}$/;
@@ -445,6 +451,7 @@
       return;
     }
     $('setup-error').hidden = true;
+    if (lastAttempt && lastAttempt.questionId !== String(q.id)) lastAttempt = null;
     selection = {
       question: q.text,
       questionId: String(q.id),
@@ -866,6 +873,94 @@
     return card;
   }
 
+  // ---------- retry coach ----------
+  // Keeps only the numbers needed for a comparison. No quotes, tips or transcript text.
+  function slimReport(report) {
+    var p = (report && report.parts) || {};
+    function sc(x) { return x ? { score: x.score, max: x.max } : undefined; }
+    var f = p.fluency;
+    return {
+      insufficient: !!(report && report.insufficient),
+      parts: {
+        star: sc(p.star),
+        answersQuestion: sc(p.answersQuestion),
+        fluency: f ? { score: f.score, maxScore: f.maxScore, fillersPerMin: f.fillersPerMin, longPauses: f.longPauses, wpm: f.wpm } : undefined,
+        values: sc(p.values),
+        role: sc(p.role)
+      }
+    };
+  }
+
+  function fmtMetric(v, unit) {
+    return v == null ? 'not available' : String(v) + (unit || '');
+  }
+
+  function compareRow(part) {
+    var arrows = { up: '↑', down: '↓', similar: '→' };
+    var tag = el('span', { className: 'compare-tag ' + part.change }, [
+      el('span', { className: 'compare-arrow', text: arrows[part.change] || '', attrs: { 'aria-hidden': 'true' } }),
+      el('span', { text: part.change })
+    ]);
+    var max = part.max != null ? ' out of ' + part.max : '';
+    return el('li', { className: 'compare-row' }, [
+      el('span', { className: 'compare-name', text: part.label }),
+      el('span', { className: 'compare-nums', text: 'Last time ' + part.previous + max + ', now ' + part.current }),
+      tag
+    ]);
+  }
+
+  // Returns the "Compared with your last attempt" card, or null when there is nothing to show.
+  function compareCard(cmp) {
+    var C = window.NexusCompare;
+    if (!cmp || !C) return null;
+    var card = el('section', { className: 'card compare-card', attrs: { 'aria-labelledby': 'compare-title' } }, [
+      el('h2', { text: 'Compared with your last attempt', attrs: { id: 'compare-title' } })
+    ]);
+
+    var list = el('ul', { className: 'compare-list' });
+    cmp.parts.forEach(function (part) { list.appendChild(compareRow(part)); });
+    card.appendChild(list);
+
+    var moved = C.describeMostMoved(cmp.parts);
+    if (moved) card.appendChild(el('p', { className: 'compare-moved', text: moved }));
+
+    var fl = cmp.fluency || {};
+    var items = [
+      ['Fillers per minute', fl.fillersPerMin, ''],
+      ['Long pauses (over 3 s)', fl.longPauses, ''],
+      ['Pace (words per minute)', fl.wpm, '']
+    ];
+    card.appendChild(el('h3', { text: 'Fluency numbers', className: 'compare-sub' }));
+    var fl2 = el('ul', { className: 'compare-fluency' });
+    items.forEach(function (it) {
+      var m = it[1] || {};
+      fl2.appendChild(el('li', { text: it[0] + ': ' + fmtMetric(m.previous, it[2]) + ' last time, ' + fmtMetric(m.current, it[2]) + ' now' }));
+    });
+    card.appendChild(fl2);
+
+    if (isMock(config && config.mode)) {
+      card.appendChild(el('p', { className: 'compare-demo', text: 'Demo mode: these changes are not real.' }));
+    }
+    card.appendChild(el('p', { className: 'compare-caveat', text: cmp.caveat }));
+    return card;
+  }
+
+  // Compares with the previous attempt on the same question (if any), then remembers this one.
+  function takeComparison(report) {
+    var cmp = null;
+    var qid = selection ? String(selection.questionId) : '';
+    if (lastAttempt && window.NexusCompare) {
+      try {
+        cmp = window.NexusCompare.compareReports(lastAttempt.report, slimReport(report), {
+          previousQuestionId: lastAttempt.questionId,
+          currentQuestionId: qid
+        });
+      } catch (e) { cmp = null; }
+    }
+    lastAttempt = qid ? { questionId: qid, report: slimReport(report) } : null;
+    return cmp;
+  }
+
   // Switches the report view between "your report" and the fixed sample.
   function setReportMode(isSample) {
     $('sample-banner').hidden = !isSample;
@@ -880,6 +975,7 @@
     var body = $('report-body');
     body.textContent = '';
     setReportMode(isSample);
+    var cmp = isSample ? null : takeComparison(report);
 
     if (isSample && opts.transcript && typeof opts.transcript.text === 'string' && opts.transcript.text) {
       var ans = el('section', { className: 'card sample-answer' }, [el('h2', { text: 'The sample answer' })]);
@@ -921,6 +1017,9 @@
       body.appendChild(fixCard);
     }
 
+    var cmpCard = compareCard(cmp);
+    if (cmpCard) body.appendChild(cmpCard);
+
     if (Array.isArray(report.notes) && report.notes.length) {
       var noteCard = el('section', { className: 'card note-card' }, [el('h2', { text: 'Notes' })]);
       var nl = el('ul', { className: 'report-list' });
@@ -950,7 +1049,7 @@
     if (p.role) body.appendChild(partCard('Role fit', p.role.score, p.role.max || 15, [['Evidence for the role', p.role]]));
 
     show('report');
-    announce((isSample ? 'Sample report, not your answer. ' : 'Report ready. ') + 'Practice score ' + total + ' out of 100.');
+    announce((isSample ? 'Sample report, not your answer. ' : 'Report ready. ') + 'Practice score ' + total + ' out of 100.' + (cmpCard ? ' A comparison with your last attempt is included.' : ''));
   }
 
   function showSample() {
@@ -983,6 +1082,7 @@
 
   // ---------- wiring ----------
   function goSetup() {
+    lastAttempt = null; // back to the start: forget the previous attempt
     teardown();
     $('btn-start').disabled = !$('consent').checked;
     show('setup');
