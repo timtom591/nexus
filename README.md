@@ -11,15 +11,6 @@ A practice tool for one-way video interviews, the kind firms use to screen sprin
 - A season-pass system with a payment link.
 - Draft privacy and terms pages.
 - Setup files for putting it online.
-
-## What's honest to say about it
-
-It has only been tested in demo mode, with sample answers and no real AI keys. The real transcription and the real scoring haven't been run yet. The browser flow has been run once in demo mode, with a synthetic microphone standing in for a real one. Nothing is online, and nobody has paid.
-
-## What's next
-
-The real test is whether students will pay. That means messaging about 30 peers, getting API keys with spend caps, and trying a few real recordings. More building waits for that.
-
 ## Work log
 
 What Claude is doing in the current build session, newest first. Each version also has a full entry in `CHANGELOG.md`.
