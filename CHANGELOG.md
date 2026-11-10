@@ -2,6 +2,10 @@
 
 Versions are named `v<major>.<minor>`. The minor number goes up for small changes, the major number for big ones such as new features. Each version has its own branch and git tag.
 
+## v2.22: keep local screenshots out of git
+
+`screenshots/` holds local previews of the app taken for the founder. It's now in `.gitignore`, so the files stay on disk but out of the repository.
+
 ## v2.21: glossary and decision records
 
 Documentation only. `docs/agents/domain.md` says to create these once terms and decisions are settled, and the session on 10 Nov settled several.
