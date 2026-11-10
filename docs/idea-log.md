@@ -53,3 +53,17 @@ The idea agent proposed four candidates. One was a defect checked against the Cl
 | 2 | Free key check script | Rejected | Two advisors rejected it and the third accepted only a cut-down version. A passing check can't catch request-shape errors like #1, a bad key or model costs nothing on the first real call, and that call already gives a hint. |
 
 The contrarian and the executor both said to stop building after this round: the bottleneck is the founder's real-key test, the DMs and the payment link.
+
+## Round 4 (10 Nov 2026): real-run audit
+
+Round 3's best find was a defect that only shows up with a real key, so round 4 was an audit of the real code paths instead of a brainstorm. These are defects, so they were fixed without a council vote.
+
+| Finding | Status | Outcome |
+|---|---|---|
+| Free limit of 1 with real keys blocks answers 2 and 3 of the real-key checklist | Certain | Fixed in docs (v2.14): set `FREE_DAILY_LIMIT=10` locally |
+| Browser gives up at 150 s; the server can take about 450 s, and still pays and counts the run | Certain | Fixed (v2.15): 5-minute server budget, 330 s browser wait |
+| Raw `.aac` voice notes not accepted by transcription | Near certain | Fixed (v2.14): refused with a conversion hint |
+| Free limit may be bypassable with a made-up `X-Forwarded-For` on Render | Plausible | Founder check after deploy (`docs/deploy.md` section 8, step 6) |
+| Real word timings may hide long pauses | Plausible | Founder check on answer 3 of the real-key test |
+
+The loop stops here. What remains needs real keys, real users or a real host, which only the founder can provide.

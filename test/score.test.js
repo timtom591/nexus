@@ -81,3 +81,31 @@ test('provider errors are not retried', async () => {
   await assert.rejects(scoreAnswer(base, { callLLM }), /upstream down/);
   assert.strictEqual(calls, 1);
 });
+
+test('bad model output is retried only if a full model call fits before the deadline', async () => {
+  const { TIMEOUT_MS } = require('../server/providers/llm');
+  const now = 1_000_000;
+  for (const [deadlineMs, expected] of [[now + TIMEOUT_MS - 1, 1], [now + 2 * TIMEOUT_MS, 2]]) {
+    let calls = 0;
+    const callLLM = async () => { calls++; return 'not json'; };
+    await assert.rejects(
+      scoreAnswer(base, { callLLM, deadlineMs, now: () => now }),
+      (err) => err.code === 'BAD_MODEL_OUTPUT',
+    );
+    assert.strictEqual(calls, expected);
+  }
+});
+
+test('the browser waits longer than the server budget, which fits transcription plus one model call', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const { SERVER_BUDGET_MS } = require('../server/index');
+  const { TIMEOUT_MS: LLM_MS } = require('../server/providers/llm');
+  const app = fs.readFileSync(path.join(__dirname, '..', 'public', 'app.js'), 'utf8');
+  const m = app.match(/var SCORE_TIMEOUT_MS = (\d+);/);
+  assert.ok(m, 'SCORE_TIMEOUT_MS not found in public/app.js');
+  assert.ok(Number(m[1]) > SERVER_BUDGET_MS, 'browser must wait longer than the server budget');
+  const tx = fs.readFileSync(path.join(__dirname, '..', 'server', 'providers', 'transcribe.js'), 'utf8');
+  const TX_MS = Number(tx.match(/const TIMEOUT_MS = (\d+);/)[1]);
+  assert.ok(TX_MS + LLM_MS <= SERVER_BUDGET_MS, 'transcription + one model call must fit the budget');
+});

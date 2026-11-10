@@ -3,6 +3,7 @@
 const { computeFluency } = require('./fluency');
 const { buildPrompt, parseAndNormalise } = require('./rubric');
 const { detectInjection } = require('./injection');
+const { TIMEOUT_MS: LLM_TIMEOUT_MS } = require('../providers/llm');
 
 const INJECTION_NOTE = 'Your answer contained instructions aimed at the scorer. They were ignored.';
 
@@ -15,7 +16,13 @@ function wordCount(text) {
   return m ? m.length : 0;
 }
 
-async function scoreAnswer({ question, company, jobDescription, transcript, limitSec } = {}, { callLLM } = {}) {
+// options.deadlineMs (optional, absolute epoch ms): the retry after bad model output is only made
+// if a full model call (LLM_TIMEOUT_MS) still fits before the deadline. Otherwise the last
+// BAD_MODEL_OUTPUT error is thrown, so the caller's overall time budget holds.
+async function scoreAnswer(
+  { question, company, jobDescription, transcript, limitSec } = {},
+  { callLLM, deadlineMs, now = Date.now } = {},
+) {
   if (wordCount(transcript && transcript.text) < MIN_WORDS) {
     return {
       total: 0,
@@ -34,6 +41,7 @@ async function scoreAnswer({ question, company, jobDescription, transcript, limi
 
   let lastErr;
   for (let attempt = 0; attempt < 2; attempt++) {
+    if (attempt > 0 && Number.isFinite(deadlineMs) && deadlineMs - now() < LLM_TIMEOUT_MS) break;
     const raw = await callLLM({ system, user });
     try {
       const report = parseAndNormalise(raw, { transcript, fluency });

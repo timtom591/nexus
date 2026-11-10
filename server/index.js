@@ -7,6 +7,13 @@ const crypto = require('node:crypto');
 const { verifyPass } = require('./pass');
 const { parseAttempt, MAX_ATTEMPT } = require('./usage');
 
+// Overall time for one /api/score request, counted from when it arrives. The browser waits a
+// little longer than this (SCORE_TIMEOUT_MS in public/app.js), so it never gives up on a run the
+// server goes on to finish and count. Worst case: transcription <= 90s (providers/transcribe.js)
+// + one model call <= 180s (providers/llm.js) = 270s, which fits. The retry after bad model
+// output is only made if another full 180s call also fits before this deadline.
+const SERVER_BUDGET_MS = 300000;
+
 const ROOT = path.resolve(__dirname, '..');
 const PUBLIC_DIR = path.join(ROOT, 'public');
 const DATA_DIR = path.join(ROOT, 'data');
@@ -368,6 +375,7 @@ function createServer(deps = {}) {
   }
 
   async function handleScore(req, res) {
+    const deadlineMs = Date.now() + SERVER_BUDGET_MS;
     const ip = clientIp(req);
     const limits = getLimits();
 
@@ -457,7 +465,7 @@ function createServer(deps = {}) {
           transcript,
           limitSec: input.limitSec,
         },
-        { callLLM: getLLM() },
+        { callLLM: getLLM(), deadlineMs },
       );
     } catch (err) {
       console.error(`scoring failed (${(err && (err.code || err.status)) || 'error'})`);
@@ -604,7 +612,7 @@ function createServer(deps = {}) {
   return server;
 }
 
-module.exports = { createServer, loadEnv, parseEnv, CSP };
+module.exports = { createServer, loadEnv, parseEnv, CSP, SERVER_BUDGET_MS };
 
 if (require.main === module) {
   loadEnv();

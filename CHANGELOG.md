@@ -2,6 +2,20 @@
 
 Versions are named `v<major>.<minor>`. The minor number goes up for small changes, the major number for big ones such as new features. Each version has its own branch and git tag.
 
+## v2.15: scoring fits inside the browser's wait
+
+Round 4 audit, second certain defect.
+
+**The bug:** the browser stopped waiting after 150 s (`public/app.js`). The server could take up to about 450 s: 90 s for transcription, 180 s for a model call, and a second 180 s call when the first reply was unusable. When the browser gave up, the server still finished, paid both providers and counted the run. With a free limit of 1 a day, "Send again" was then refused.
+
+**Changed**
+- `server/index.js` gives each answer a 5-minute budget (`SERVER_BUDGET_MS`). Transcription (90 s at most) plus one model call (180 s at most) fits.
+- `server/scoring/score.js` takes a deadline and retries an unusable reply only if a full model call still fits before it.
+- The browser waits 330 s (the budget plus 30 s), tied to the server constant in a comment. The scoring screen says "This can take a few minutes."
+- Runs are still counted when the browser disconnects. Not counting them would let a script abort every request and get paid scoring for free.
+
+**Verified:** new tests check that the retry happens only when there's room before the deadline, and that the browser's wait is longer than the server budget. The two-answer browser flow still works. 425 tests pass, 1 todo.
+
 ## v2.14: fixes for the first real-key test (round 4 audit)
 
 Round 4 was a focused audit, not a brainstorm. One agent traced every real (non-demo) code path, looking for things that work in demo mode but break on a real run. It found two certain defects and three probable ones. Defects are fixed without a council vote.

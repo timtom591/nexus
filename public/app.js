@@ -11,7 +11,9 @@
     'audio/mp4;codecs=mp4a.40.2', 'audio/mp4',
     'audio/ogg;codecs=opus'
   ];
-  var SCORE_TIMEOUT_MS = 150000;
+  // Must exceed SERVER_BUDGET_MS in server/index.js (300000) plus upload time, so the browser
+  // never gives up on a run the server finishes and counts. test/score.test.js checks this.
+  var SCORE_TIMEOUT_MS = 330000;
   var MAX_BASE64_CHARS = 11 * 1024 * 1024;
 
   var config = null;

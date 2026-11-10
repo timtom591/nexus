@@ -110,7 +110,7 @@ async function callLLM(prompt) {
   return JSON.stringify(mockResponse());
 }
 
-module.exports = { callLLM };
+module.exports = { callLLM, TIMEOUT_MS };
 
 Object.defineProperty(module.exports, 'mode', {
   enumerable: true,
