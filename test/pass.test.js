@@ -22,6 +22,7 @@ const ENV_KEYS = [
   'FREE_DAILY_LIMIT',
   'ANTHROPIC_API_KEY',
   'OPENAI_API_KEY',
+  'REVOKED_PASS_IDS',
 ];
 
 function withEnv(vars, fn) {
@@ -80,7 +81,7 @@ test('tampered signature is rejected as bad-signature', () => {
 
 test('wrong secret is rejected as bad-signature', () => {
   const code = createPass({ id: 'abc123', exp: '2026-07-01' }, SECRET);
-  assert.deepEqual(verifyPass(code, 'another-secret', NOW), { valid: false, reason: 'bad-signature' });
+  assert.deepEqual(verifyPass(code, 'another-secret-of-at-least-32-chars!', NOW), { valid: false, reason: 'bad-signature' });
 });
 
 test('expiry is date-only: valid through the end of the exp day UTC, expired the day after', () => {
@@ -340,7 +341,7 @@ test('an invalid pass returns 401 and does not fall back to the free tier', () =
   withEnv({ PASS_SECRET: SECRET }, async () => {
     const expired = createPass({ id: 'old', exp: '2026-06-14' }, SECRET);
     const tampered = goodPass().slice(0, -2) + 'AA';
-    const wrongSecret = createPass({ id: 'z', exp: '2026-12-31' }, 'other-secret');
+    const wrongSecret = createPass({ id: 'z', exp: '2026-12-31' }, 'other-secret-of-at-least-32-characters');
     for (const code of [expired, tampered, wrongSecret, 'garbage', 'x'.repeat(2000)]) {
       const res = await postScore(code);
       assert.equal(res.status, 401);
@@ -420,12 +421,16 @@ function runScript(args, env) {
 test('make-pass prints valid codes and never the secret', () => {
   const r = runScript(['30', '3'], { PASS_SECRET: SECRET });
   assert.equal(r.status, 0, r.stderr);
-  const codes = r.stdout.trim().split(/\r?\n/);
-  assert.equal(codes.length, 3);
+  const lines = r.stdout.trim().split(/\r?\n/);
+  assert.equal(lines.length, 3);
+  const codes = [];
   const ids = new Set();
-  for (const code of codes) {
+  for (const line of lines) {
+    const [code, id] = line.split('\t');
     const v = verifyPass(code, SECRET);
     assert.equal(v.valid, true);
+    assert.equal(v.id, id, 'the pass id is printed next to its code');
+    codes.push(code);
     ids.add(v.id);
   }
   assert.equal(ids.size, 3, 'ids are unique');
@@ -437,7 +442,7 @@ test('make-pass prints valid codes and never the secret', () => {
 test('make-pass defaults to one code valid for 60 days', () => {
   const r = runScript([], { PASS_SECRET: SECRET });
   assert.equal(r.status, 0, r.stderr);
-  const codes = r.stdout.trim().split(/\r?\n/);
+  const codes = r.stdout.trim().split(/\r?\n/).map((l) => l.split('\t')[0]);
   assert.equal(codes.length, 1);
   const expected = new Date(Date.now() + 60 * 86400000).toISOString().slice(0, 10);
   assert.equal(verifyPass(codes[0], SECRET).exp, expected);
@@ -456,5 +461,91 @@ test('make-pass rejects bad arguments', () => {
     assert.equal(r.status, 2, args.join(' '));
     assert.equal(r.stdout, '');
     assert.match(r.stderr, /Usage/);
+  }
+});
+
+// ---- revocation and minimum secret length ----
+
+test('a revoked pass id is rejected with reason revoked; others stay valid; env is read per call', () =>
+  withEnv({}, () => {
+    const a = createPass({ id: 'refunded1', exp: '2026-12-31' }, SECRET);
+    const b = createPass({ id: 'keepme', exp: '2026-12-31' }, SECRET);
+    assert.equal(verifyPass(a, SECRET, NOW).valid, true);
+    process.env.REVOKED_PASS_IDS = ' other, refunded1  leaked2 ';
+    assert.deepEqual(verifyPass(a, SECRET, NOW), { valid: false, reason: 'revoked', id: 'refunded1', exp: '2026-12-31' });
+    assert.deepEqual(verifyPass(b, SECRET, NOW), { valid: true, id: 'keepme', exp: '2026-12-31' });
+    // A forged code with a revoked id still fails on its signature first.
+    assert.equal(verifyPass(a.slice(0, -2) + 'AA', SECRET, NOW).reason, 'bad-signature');
+    process.env.REVOKED_PASS_IDS = '';
+    assert.equal(verifyPass(a, SECRET, NOW).valid, true);
+  }));
+
+test('a PASS_SECRET under 32 characters disables passes', () => {
+  const short = 'x'.repeat(31);
+  assert.throws(() => createPass({ id: 'a', exp: '2026-12-31' }, short), /32/);
+  const code = createPass({ id: 'a', exp: '2026-12-31' }, 'y'.repeat(32));
+  assert.equal(verifyPass(code, 'y'.repeat(32), NOW).valid, true);
+  assert.deepEqual(verifyPass(code, short, NOW), { valid: false, reason: 'disabled' });
+});
+
+test('make-pass refuses a short PASS_SECRET with a clear message and prints nothing secret', () => {
+  const short = 'PLANTEDshortSecret123';
+  const r = runScript([], { PASS_SECRET: short });
+  assert.equal(r.status, 2);
+  assert.equal(r.stdout, '');
+  assert.match(r.stderr, /PASS_SECRET is shorter than 32 characters/);
+  assert.ok(!r.stderr.includes(short));
+});
+
+test('the server maps a revoked pass to the cancelled message', async () => {
+  const srv = createServer({
+    now: () => NOW,
+    limits: createLimiter({ passLimit: 2 }),
+    transcribe: async () => ({ text: 'x' }),
+    callLLM: async () => '{}',
+    scoreAnswer: async () => ({}),
+  });
+  await new Promise((r) => srv.listen(0, '127.0.0.1', r));
+  const url = `http://127.0.0.1:${srv.address().port}`;
+  try {
+    await withEnv({ PASS_SECRET: SECRET, REVOKED_PASS_IDS: 'gone1' }, async () => {
+      const code = createPass({ id: 'gone1', exp: '2026-12-31' }, SECRET);
+      const check = await fetch(`${url}/api/pass/check`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code }),
+      });
+      assert.deepEqual(await check.json(), { valid: false, reason: 'revoked' });
+      const score = await fetch(`${url}/api/score`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Pass-Code': code },
+        body: '{}',
+      });
+      assert.equal(score.status, 401);
+      assert.match((await score.json()).error, /This pass has been cancelled\. If you think this is a mistake, contact us\./);
+    });
+  } finally {
+    await new Promise((r) => srv.close(r));
+  }
+});
+
+test('the browser maps the revoked reason to the cancelled message', () => {
+  const app = fs.readFileSync(path.join(__dirname, '..', 'public', 'app.js'), 'utf8');
+  assert.match(app, /reason === 'revoked'\) return 'This pass has been cancelled\. If you think this is a mistake, contact us\.'/);
+});
+
+test('/api/config says passes are off when PASS_SECRET is shorter than 32 characters', async () => {
+  const { createServer } = require('../server/index');
+  const prev = process.env.PASS_SECRET;
+  process.env.PASS_SECRET = 'too-short-secret';
+  const srv = createServer({ questions: [], companies: [] });
+  await new Promise((r) => srv.listen(0, '127.0.0.1', r));
+  try {
+    const res = await fetch(`http://127.0.0.1:${srv.address().port}/api/config`);
+    const body = await res.json();
+    require('node:assert').strictEqual(body.passes.enabled, false);
+  } finally {
+    await new Promise((r) => srv.close(r));
+    if (prev === undefined) delete process.env.PASS_SECRET; else process.env.PASS_SECRET = prev;
   }
 });

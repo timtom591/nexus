@@ -68,6 +68,12 @@ $env:PASS_SECRET = "paste-your-production-secret"; node scripts/make-pass.js 60 
 
 That prints 5 codes valid for 60 days. Close the terminal afterwards so the secret is not left in the session. A code made with a different secret will be refused by the live site.
 
+`PASS_SECRET` must be at least 32 characters; with a shorter one the site treats passes as off and the script refuses to make codes.
+
+Each line is a code, a tab, then its pass id. Keep a private note of which pass id went with which payment (for example the Stripe payment id), outside git: `ledger/` is gitignored, so a file there is fine. Do not record emails in it.
+
+**Revoking a code** (a refund, or a code that leaked): add its pass id to `REVOKED_PASS_IDS` in the host's environment settings (several ids separated by commas or spaces), then redeploy or restart. That code is then refused with "This pass has been cancelled"; every other code keeps working. Do not rotate `PASS_SECRET` to cancel one code: that stops every customer's code.
+
 ## 8. Test it
 
 Before deploying, run `node scripts/smoke.js --env .env` to check your settings (it prints only names and PASS/FAIL/WARN, never values). After deploying, run `node scripts/smoke.js https://your-site` for a go/no-go check of the live site. It only makes GET requests and never scores an answer, so it costs nothing. Then do the manual steps below.

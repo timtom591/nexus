@@ -23,6 +23,8 @@ services:
         sync: false
       - key: PASS_SECRET
         sync: false
+      - key: REVOKED_PASS_IDS
+        sync: false
       - key: PAYMENT_LINK_URL
         sync: false
       - key: CONTACT_EMAIL

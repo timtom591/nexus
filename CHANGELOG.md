@@ -2,6 +2,18 @@
 
 Versions are named `v<major>.<minor>`. The minor number goes up for small changes, the major number for big ones such as new features. Each version has its own branch and git tag.
 
+## v2.18: pass revocation and minimum secret length
+
+Pre-launch security audit, issue 3 (medium, confirmed). The council had deferred pass revocation in round 2; the audit's evidence (leaks, and refunds the payment link promises) brought it forward.
+
+**Changed**
+- `REVOKED_PASS_IDS` (comma or space separated, read on every check) cancels individual codes. They get "This pass has been cancelled" in the app and from the pass check.
+- A `PASS_SECRET` under 32 characters counts as unset: passes are off, `/api/config` says so, and `make-pass.js` refuses to issue codes. The `/api/config` part was added by the manager after the builder flagged it.
+- `make-pass.js` prints `<code><TAB><id>`. `docs/launch-checklist.md` section 5 and `docs/deploy.md` section 7 explain how to revoke and how to keep a private id-to-payment note in `ledger/` (gitignored, no emails).
+- `.env.example` and `render.yaml` (as `sync: false`) include `REVOKED_PASS_IDS`.
+
+**Verified:** tests for a revoked id, ids read at call time, a short secret disabling passes and refusing `make-pass`, the cancelled message from the server, and `/api/config` reporting passes off with a short secret. 437 tests pass, 1 todo.
+
 ## v2.17: client address taken from the proxy, not the visitor
 
 Round 4 had flagged this as a probable bypass; it is now fixed in code, because the fix doesn't depend on how Render behaves.

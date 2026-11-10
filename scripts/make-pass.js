@@ -5,12 +5,17 @@
 //
 // Usage:  node scripts/make-pass.js [days=60] [count=1]
 //
-// Prints `count` new codes, one per line, each valid through the end of the day `days` days from
-// today (UTC). PASS_SECRET is read from the environment or from .env. The secret is never printed.
-// Exit codes: 0 ok, 2 bad arguments or no PASS_SECRET.
+// Prints `count` new codes, one per line as `<code><TAB><pass id>`, each valid through the end of the day `days` days from
+// today (UTC). PASS_SECRET is read from the environment or from .env and must be at least 32
+// characters. The secret is never printed. Keep a private note (outside git, e.g. ledger/, which
+// is gitignored) of which pass id went with which payment, so you can revoke it later by adding
+// the id to REVOKED_PASS_IDS. Do not record emails there.
+// Exit codes: 0 ok, 2 bad arguments, no PASS_SECRET or one that is too short.
 
 const crypto = require('node:crypto');
 const path = require('node:path');
+
+const { hasSecret } = require(path.join('..', 'server', 'pass'));
 
 const MAX_DAYS = 3650;
 const MAX_COUNT = 1000;
@@ -32,7 +37,8 @@ function generate({ days, count, secret, nowMs }) {
   const exp = expiryDate(days, nowMs);
   const codes = [];
   for (let i = 0; i < count; i++) {
-    codes.push(createPass({ id: crypto.randomBytes(6).toString('base64url'), exp }, secret));
+    const id = crypto.randomBytes(6).toString('base64url');
+    codes.push({ id, code: createPass({ id, exp }, secret) });
   }
   return { exp, codes };
 }
@@ -50,9 +56,15 @@ function main(argv = process.argv.slice(2), { log = console.log, err = console.e
     err('PASS_SECRET is not set. Put a long random value in .env or the environment, then run this again.');
     return 2;
   }
+  if (!hasSecret(secret)) {
+    err('PASS_SECRET is shorter than 32 characters, so the server treats passes as off and no codes were made. Generate a longer one (docs/deploy.md section 4).');
+    return 2;
+  }
   const { exp, codes } = generate({ days, count, secret });
   err(`Valid through ${exp} (UTC)`);
-  for (const c of codes) log(c);
+  err('Each line: <code> <TAB> <pass id>. Note the id against the payment privately (not in git) so you can revoke it.');
+  // Printing the codes is this script's job (docs/legal-notes.md).
+  for (const { code: c, id } of codes) log(`${c}\t${id}`);
   return 0;
 }
 

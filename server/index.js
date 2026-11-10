@@ -4,7 +4,7 @@ const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
-const { verifyPass } = require('./pass');
+const { verifyPass, hasSecret } = require('./pass');
 const { parseAttempt, MAX_ATTEMPT } = require('./usage');
 
 // Overall time for one /api/score request, counted from when it arrives. The browser waits a
@@ -298,7 +298,7 @@ function createServer(deps = {}) {
       mode: modes(),
       limits: readAudioLimits(),
       passes: {
-        enabled: Boolean(getPassSecret()),
+        enabled: hasSecret(getPassSecret()),
         paymentUrl: paymentUrl.startsWith('https://') ? paymentUrl : '',
         priceLabel: String(process.env.PRICE_LABEL || '').trim() || DEFAULT_PRICE_LABEL,
         refundDays: REFUND_DAYS,
@@ -434,7 +434,9 @@ function createServer(deps = {}) {
               ? 'That pass has expired.'
               : result.reason === 'disabled'
                 ? 'Passes are not available right now.'
-                : 'That pass code is not valid.';
+                : result.reason === 'revoked'
+                  ? 'This pass has been cancelled. If you think this is a mistake, contact us.'
+                  : 'That pass code is not valid.';
           throw new HttpError(401, message);
         }
         pass = { id: result.id };

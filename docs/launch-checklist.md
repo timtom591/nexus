@@ -37,7 +37,10 @@ Do these in order before charging anyone. Tick each box only when it is really d
 
 - [ ] Generate a strong `PASS_SECRET` (for example `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`). Keep it somewhere safe. If you lose it or change it, every existing code stops working.
 - [ ] Put it in `.env` locally and in the host's secret settings later. Never commit it.
-- [ ] Make a handful of codes: `node scripts/make-pass.js 60 5` (60 days, 5 codes).
+- [ ] `PASS_SECRET` is at least 32 characters. A shorter one is treated as unset (passes off) and `make-pass.js` refuses to issue codes with it.
+- [ ] Make a handful of codes: `node scripts/make-pass.js 60 5` (60 days, 5 codes). Each line is the code, a tab, then its pass id.
+- [ ] Keep a private note of which pass id went with which payment (for example the Stripe payment id). Keep it outside git: `ledger/` is gitignored, so a file there is fine. Do not record emails in it.
+- [ ] Know how to revoke a code (refund or leaked code): add its pass id to `REVOKED_PASS_IDS` on the host (comma or space separated) and redeploy or restart. That code is then refused with "This pass has been cancelled"; every other code keeps working. Do not rotate `PASS_SECRET` for this, which kills every customer's code.
 - [ ] Check one at `POST /api/pass/check` and in the app: valid, shows an expiry, and scores an answer.
 - [ ] Check a made-up code and an expired code are refused with a clear message, and do not fall back to the free tier.
 - [ ] Check the pass daily limit stops at `PASS_DAILY_LIMIT`.

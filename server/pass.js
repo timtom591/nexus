@@ -25,14 +25,24 @@ function sign(payload, secret) {
   return crypto.createHmac('sha256', secret).update(payload).digest('base64url').slice(0, SIG_CHARS);
 }
 
+// A short secret lets one leaked code be used to brute-force the secret offline and forge codes,
+// so anything under MIN_SECRET_CHARS is treated as unset and passes are off.
+const MIN_SECRET_CHARS = 32;
+
 function hasSecret(secret) {
-  return typeof secret === 'string' && secret.length > 0;
+  return typeof secret === 'string' && secret.length >= MIN_SECRET_CHARS;
+}
+
+// Pass ids switched off by the operator (refunds, leaked codes). REVOKED_PASS_IDS is a comma or
+// whitespace separated list, read on every call so a restart with a new list takes effect.
+function revokedIds() {
+  return new Set(String(process.env.REVOKED_PASS_IDS || '').split(/[\s,]+/).filter(Boolean));
 }
 
 function createPass({ id, exp } = {}, secret) {
   if (typeof id !== 'string' || id.length === 0) throw new TypeError('createPass: id must be a non-empty string');
   if (!isDateOnly(exp)) throw new TypeError('createPass: exp must be a date like 2026-12-31');
-  if (!hasSecret(secret)) throw new TypeError('createPass: a secret is required');
+  if (!hasSecret(secret)) throw new TypeError(`createPass: a secret of at least ${MIN_SECRET_CHARS} characters is required`);
   const payload = Buffer.from(JSON.stringify({ id, exp }), 'utf8').toString('base64url');
   return `${PREFIX}${payload}.${sign(payload, secret)}`;
 }
@@ -66,8 +76,9 @@ function verifyPass(code, secret, now) {
   if (!data || typeof data !== 'object' || typeof data.id !== 'string' || data.id.length === 0 || !isDateOnly(data.exp)) {
     return { valid: false, reason: 'malformed' };
   }
+  if (revokedIds().has(data.id)) return { valid: false, reason: 'revoked', id: data.id, exp: data.exp };
   if (utcDate(now) > data.exp) return { valid: false, reason: 'expired', id: data.id, exp: data.exp };
   return { valid: true, id: data.id, exp: data.exp };
 }
 
-module.exports = { createPass, verifyPass };
+module.exports = { createPass, verifyPass, hasSecret, MIN_SECRET_CHARS };

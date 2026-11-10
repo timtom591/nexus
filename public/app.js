@@ -249,6 +249,7 @@
     var lead = saved ? 'Your saved pass code ' : 'That pass code ';
     if (reason === 'expired') return lead + 'has expired.' + (saved ? ' We removed it.' : '');
     if (reason === 'disabled') return 'Season passes are not available right now.';
+    if (reason === 'revoked') return 'This pass has been cancelled. If you think this is a mistake, contact us.' + (saved ? ' We removed it.' : '');
     return saved
       ? 'Your saved pass code was not recognised, so we removed it.'
       : 'That pass code was not recognised. Check it for typing mistakes and try again.';
