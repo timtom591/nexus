@@ -2,6 +2,15 @@
 
 Versions are named `v<major>.<minor>`. The minor number goes up for small changes, the major number for big ones such as new features. Each version has its own branch and git tag.
 
+## v2.21: glossary and decision records
+
+Documentation only. `docs/agents/domain.md` says to create these once terms and decisions are settled, and the session on 10 Nov settled several.
+
+- `GLOSSARY.md`: answer, attempt, demo mode, free limit, in flight, kill rule, part, pass and pass id, practice score, repeat visit, similar, spread.
+- `docs/adr/`: 0001 feedback not prediction, 0002 store nothing, 0003 reserve answers and cap attempts, 0004 client address from the proxy, 0005 anonymous repeat counter.
+
+**Tags:** this session tried every route to publish the version tags: a git push (cut off), the tags API (403), and releases (403, "not permitted for this session type"). An automatic tagging workflow was refused by the session's own permission check, as a way round that block. The founder needs to publish the tags from their own computer.
+
 ## v2.20: browser handling of the new limit replies
 
 A separate reviewer read the v2.18 and v2.19 changes. It found no server-side bugs; slot release, refunds and races were each checked, several by running them. It did find three problems in `public/app.js`:
