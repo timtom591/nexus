@@ -1,0 +1,32 @@
+# Render Blueprint for a single web service.
+# Plan: "free" is fine for a first test (it sleeps when idle). Use "starter" or higher
+# for real users so it stays awake. Check Render's pricing page for current prices.
+#
+# IMPORTANT: every variable marked `sync: false` is NOT stored in this file.
+# You must set each one yourself in the Render dashboard (Environment tab)
+# after the service is created. Never write a real key or secret in this file.
+services:
+  - type: web
+    name: nexus
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    autoDeploy: false
+    envVars:
+      - key: TRUST_PROXY
+        value: "1"
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: PASS_SECRET
+        sync: false
+      - key: PAYMENT_LINK_URL
+        sync: false
+      - key: CONTACT_EMAIL
+        sync: false
+      - key: FREE_DAILY_LIMIT
+        sync: false
+      - key: GLOBAL_DAILY_LIMIT
+        sync: false

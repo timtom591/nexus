@@ -86,11 +86,29 @@ class HttpError extends Error {
   }
 }
 
+const CSP =
+  "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'self'; " +
+  "frame-ancestors 'none'; base-uri 'none'; form-action 'none'";
+
 const BASE_HEADERS = {
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'no-referrer',
-  'Permissions-Policy': 'microphone=(self), camera=()',
+  'Permissions-Policy': 'microphone=(self), camera=(), geolocation=()',
+  'X-Frame-Options': 'DENY',
+  'Content-Security-Policy': CSP,
 };
+
+// Client IP for the free limit. X-Forwarded-For is only trusted when TRUST_PROXY=1 (it can be
+// spoofed otherwise). Read per call so the setting follows the environment. Held in memory only.
+function clientIp(req) {
+  if (String(process.env.TRUST_PROXY || '').trim() === '1') {
+    const header = req.headers['x-forwarded-for'];
+    const raw = Array.isArray(header) ? header[0] : header;
+    const first = typeof raw === 'string' ? raw.split(',')[0].trim() : '';
+    if (first) return first;
+  }
+  return req.socket.remoteAddress || 'unknown';
+}
 
 function sendJson(res, status, body, extra) {
   const payload = JSON.stringify(body);
@@ -328,7 +346,7 @@ function createServer(deps = {}) {
   }
 
   async function handleScore(req, res) {
-    const ip = req.socket.remoteAddress || 'unknown';
+    const ip = clientIp(req);
     const limits = getLimits();
 
     const raw = await readBody(req, MAX_BODY_BYTES);
@@ -547,14 +565,15 @@ function createServer(deps = {}) {
   return server;
 }
 
-module.exports = { createServer, loadEnv, parseEnv };
+module.exports = { createServer, loadEnv, parseEnv, CSP };
 
 if (require.main === module) {
   loadEnv();
   const port = Number.parseInt(process.env.PORT, 10) || 3000;
-  createServer().listen(port, () => {
+  const host = String(process.env.HOST || '').trim() || '0.0.0.0';
+  createServer().listen(port, host, () => {
     const t = require('./providers/transcribe').mode;
     const l = require('./providers/llm').mode;
-    console.log(`Nexus listening on http://localhost:${port} (transcribe: ${t}, llm: ${l})`);
+    console.log(`Nexus listening on http://${host}:${port} (transcribe: ${t}, llm: ${l})`);
   });
 }

@@ -1,0 +1,103 @@
+# Deploying Nexus (step by step)
+
+This guide is for someone who has never put a website online. Nothing in this repo deploys itself. You do each step, and you stay in control of the money.
+
+Do `docs/launch-checklist.md` first. This guide covers the hosting part.
+
+## 1. What hosting does
+
+Right now the app runs on your laptop, so only you can use it. A host is a computer that stays on, runs the app for you, and gives it a public web address. Render is used as the example below. Any host that can run a Docker container works the same way.
+
+## 2. Why HTTPS matters for the microphone
+
+Browsers only let a page use the microphone on a secure address (one starting with `https://`), or on `localhost`. If the site is served over plain `http://`, the record button will not work. Render gives you HTTPS automatically on its `onrender.com` address. If you use another host, check that it does too.
+
+## 3. Before you deploy: set spend caps
+
+Do this first, before any key goes anywhere.
+
+1. OpenAI dashboard: create a key just for production. Set a monthly spend limit, and turn auto top-up off.
+2. Anthropic console: same thing. A separate production key, a monthly spend limit, auto top-up off.
+3. Work out your worst case: `GLOBAL_DAILY_LIMIT` free answers a day, plus `PASS_DAILY_LIMIT` for every pass holder, times the cost per answer. Make sure you could pay that.
+
+If a key ever leaks, delete it in the dashboard and make a new one. The cap limits the damage.
+
+## 4. Generate your PASS_SECRET
+
+Run this once on your computer:
+
+```
+node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
+```
+
+Copy the output somewhere safe (a password manager). It signs every pass code. If you lose it or change it, every code you already sold stops working.
+
+## 5. Connect the repo to Render
+
+1. Push the `release/v1.2` branch (or a later release branch) to GitHub. Do not use `main`.
+2. Create a Render account and choose New, then Blueprint (or New, then Web Service, runtime Docker).
+3. Connect your GitHub account and pick the repo. Choose the `release/v1.2` or later branch.
+4. Render reads `render.yaml` and the `Dockerfile`. It will create one web service called `nexus`.
+5. Open the service's Environment tab and fill in the variables in the next section. Variables marked `sync: false` in `render.yaml` are left blank on purpose so no secret is stored in git.
+6. Save and let it build. The first build takes a few minutes.
+
+Other Docker hosts: point them at the `Dockerfile`, set the same env vars, set the health check path to `/api/health`, and expose port 3000 (or set `PORT`).
+
+## 6. Environment variables
+
+| Variable | What it does |
+|---|---|
+| `OPENAI_API_KEY` | Secret. Turns speech into text (Whisper). Blank means demo mode. |
+| `ANTHROPIC_API_KEY` | Secret. Scores the answer. Blank means demo mode. |
+| `PASS_SECRET` | Secret. Signs pass codes. Blank means passes are switched off. |
+| `PAYMENT_LINK_URL` | Your Stripe Payment Link. Must start with `https://`. Powers the "Get a pass" button. |
+| `CONTACT_EMAIL` | Shown on the privacy and terms pages. Use an address you read. |
+| `FREE_DAILY_LIMIT` | Free scored answers per visitor per day. Defaults to 1 when real keys are set. |
+| `GLOBAL_DAILY_LIMIT` | Total free answers across everyone per day. Defaults to 200. Your main cost brake. |
+| `TRUST_PROXY` | Already `1` in `render.yaml` and the Dockerfile. Makes the free limit use the real visitor address, not the host's. |
+
+Optional: `PRICE_LABEL`, `PASS_DAILY_LIMIT`, `ANTHROPIC_MODEL`, `MAX_AUDIO_BYTES`, `MIN_AUDIO_SEC`, `MAX_AUDIO_SEC`. See `.env.example`.
+
+## 7. Make pass codes against the production secret
+
+On your computer, in the repo folder, run the script with the same secret that is on the host. Use your shell's way of setting it for one command, for example in PowerShell:
+
+```
+$env:PASS_SECRET = "paste-your-production-secret"; node scripts/make-pass.js 60 5
+```
+
+That prints 5 codes valid for 60 days. Close the terminal afterwards so the secret is not left in the session. A code made with a different secret will be refused by the live site.
+
+## 8. Test it
+
+1. Open `https://your-service.onrender.com/api/health`. You should see `{"ok":true}`.
+2. Open `/api/config`. Check that `contactEmail` is yours, `passes.enabled` is `true`, and the mode is not `mock`.
+3. Open the home page and click "See a sample report". It should show a finished report without using any API credit.
+4. Record one real answer on your phone and one on your computer. Check the microphone works.
+5. Enter one pass code in the app. It should show an expiry date. Try a made-up code and check it is refused.
+
+## 9. Rolling back
+
+- On Render, open the service, go to Events or Deploys, pick the last good deploy, and choose Rollback (or redeploy that commit).
+- If you leave auto deploy off (as `render.yaml` does), nothing changes until you press deploy yourself.
+- In an emergency, use Suspend on the service. Nothing runs and nothing is charged for API use.
+- If a key leaked: delete it in the OpenAI or Anthropic dashboard first, then update the env var on the host.
+
+## 10. What it will cost
+
+- Hosting: depends on the plan. Check the host's pricing page for the current price. Do not rely on a figure from this guide.
+- API use: roughly 2 to 4 pence per scored answer (transcription plus scoring). This is an estimate, so check your two billing pages after your first real tests.
+- Other: Stripe takes fees on each payment. Check Stripe's pricing page.
+- The caps from section 3 decide the most you can lose in a month.
+
+## 11. Things to know
+
+- The free hosting tier may go to sleep when nobody visits. The first visit after a sleep can take around a minute to load. Use a paid plan once real users depend on it.
+- The app keeps its daily counts (free limit, global cap, pass usage) in memory. Any restart, redeploy or wake-up from sleep resets them to zero. That is fine for a small test, but it means the limits are a soft brake, not a hard one. Your provider spend caps are the hard one.
+- Audio is held in memory for one request and not saved. Do not turn on logging features at the host that record request bodies.
+
+## 12. Warning: keep keys out of git and chat
+
+- Never put an API key, `PASS_SECRET` or a pass code in a file that goes to GitHub, in `render.yaml`, in an issue, or in a message to anyone, including an AI assistant.
+- Keys go only into the host's Environment settings (and your local `.env`, which is not committed).
+- If you paste a key anywhere by accident, treat it as leaked: delete it and make a new one.

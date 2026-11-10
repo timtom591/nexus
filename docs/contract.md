@@ -140,6 +140,14 @@ Payment happens outside the app through a Stripe Payment Link. The app only chec
 - `POST /api/score` accepts an optional `x-pass-code` header. A valid pass skips the per-IP free limit and the global cap, and is limited instead by `PASS_DAILY_LIMIT` per pass id per UTC day (counted only on successful scoring). An invalid or expired pass code returns 401 `{ error }` and does not fall back to the free tier. Without the header behaviour is unchanged.
 - Never log pass codes.
 
+## v1.3 additions (deploy readiness)
+
+- Env `TRUST_PROXY` (default off). When `TRUST_PROXY=1`, the client IP used for the free limit is the first address in `X-Forwarded-For`, falling back to the socket address. When off, `X-Forwarded-For` is ignored (it can be spoofed). The IP is only ever held in memory.
+- Every response carries security headers: `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `Permissions-Policy: microphone=(self), camera=(), geolocation=()`, `X-Frame-Options: DENY`, and a `Content-Security-Policy` of `default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'`. That means no inline scripts or styles anywhere in `public/`: any inline code moves into files under `public/`.
+- `/api/*` responses carry `Cache-Control: no-store`. Static files carry `Cache-Control: no-cache`.
+- The server listens on `HOST` (default `0.0.0.0`) and `PORT`.
+- Deploy files: `Dockerfile`, `.dockerignore`, `render.yaml`, `docs/deploy.md`. Nothing deploys itself.
+
 ## Static pages (v1.2)
 
 `public/privacy.html` and `public/terms.html`: plain-language pages in the same visual style, linked from the footer of `public/index.html`. They fetch `/api/config` and put `contactEmail` into a placeholder element. They must say nothing untrue about the product.

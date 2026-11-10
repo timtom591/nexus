@@ -2,6 +2,27 @@
 
 Versions are named `v<major>.<minor>`. The minor number goes up for small changes, the major number for big ones such as new features. Each version has its own branch and git tag.
 
+## v1.3: ready to deploy (nothing is deployed)
+
+What this version is for: remove the problems that would only show up once the app is online. It does not put the app online.
+
+**Works and was verified (demo mode)**
+- Client IP behind a host's proxy: with `TRUST_PROXY=1` the free limit counts the real visitor, not the host's proxy. With it off, a forged `X-Forwarded-For` header is ignored. Without this fix every visitor would have shared one free answer a day.
+- Security headers on every response: strict content policy (no inline scripts or styles), no sniffing, no framing, microphone allowed only for the site itself, camera and location denied. API responses are never cached.
+- Inline code removed from the legal pages (moved to `public/legal.js` and `public/legal.css`) so the strict policy does not break them. A search of `public/` found no inline styles, inline handlers or `innerHTML`.
+- `Dockerfile`, `.dockerignore`, `render.yaml` and `docs/deploy.md`: a step-by-step guide written for a non-technical reader. Secrets are never in git.
+- 137 tests pass.
+
+**Still unverified**
+- The Docker image has never been built or run.
+- Nobody has opened the pages in a browser, so a content-policy violation at runtime would not have been caught.
+- Everything that needs real API keys, as before.
+
+**Needed from you to go live**
+1. Follow `docs/deploy.md` and `docs/launch-checklist.md`.
+2. Deploy to a host yourself and paste the keys into the host's secret settings.
+3. Open the live site, record one answer, and check the browser console for blocked-by-policy errors.
+
 ## v1.2: season pass codes, payment button, privacy and terms pages
 
 What this version is for: let you charge for access without writing any billing code. You take payment with a Stripe Payment Link, then send the buyer a signed code. Still no proof that anyone will pay.

@@ -6,15 +6,7 @@
   <meta name="color-scheme" content="light dark">
   <title>Privacy notice</title>
   <link rel="stylesheet" href="/styles.css">
-  <style>
-    .legal h2 { margin: 28px 0 8px; }
-    .legal p, .legal ul { margin: 8px 0; }
-    .legal ul { padding-left: 1.3rem; }
-    .legal li { margin-bottom: 6px; }
-    .legal a, .site-header a { color: var(--accent); }
-    .back { display: inline-block; margin-top: 4px; min-height: 44px; line-height: 44px; font-weight: 600; }
-    .draft { margin: 0 0 16px; font-weight: 700; }
-  </style>
+  <link rel="stylesheet" href="/legal.css">
 </head>
 <body>
   <header class="site-header">
@@ -96,19 +88,6 @@
     </div>
   </footer>
 
-  <script>
-    (function () {
-      var el = document.getElementById('contact');
-      fetch('/api/config').then(function (r) { return r.json(); }).then(function (c) {
-        var email = c && typeof c.contactEmail === 'string' ? c.contactEmail.trim() : '';
-        if (!email) return;
-        var a = document.createElement('a');
-        a.href = 'mailto:' + email;
-        a.textContent = email;
-        el.textContent = '';
-        el.appendChild(a);
-      }).catch(function () {});
-    })();
-  </script>
+  <script src="/legal.js"></script>
 </body>
 </html>

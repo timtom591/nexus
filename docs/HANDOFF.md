@@ -25,5 +25,7 @@ Read this first if you are picking the project up in a new session.
 
 ## Next
 
-- v1.3: deploy configuration (Dockerfile, Render config, step-by-step instructions). Prepare only; do not deploy.
-- After the first real recordings: fix whatever they show (fluency is the likeliest, because Whisper may drop fillers). Do not plan beyond what real users show.
+- v1.0 to v1.3 are done. v1.3 added deploy configuration; nothing is deployed.
+- There is nothing else worth building until real evidence arrives. More features now would be the scope creep the council warned about.
+- When the first real recordings exist, fix whatever they show (fluency is the likeliest, because Whisper may drop fillers) as v1.4.
+- When the 7 Dec result is in: if the kill rule is met, plan v2.0 from what paying users asked for. If not, stop building.
