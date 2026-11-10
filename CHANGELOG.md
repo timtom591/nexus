@@ -2,6 +2,22 @@
 
 Versions are named `v<major>.<minor>`. The minor number goes up for small changes, the major number for big ones such as new features. Each version has its own branch and git tag.
 
+## v1.7: pilot kit for scoring peers by hand
+
+What this version is for: the "score 5 to 30 peers by hand" step of the plan, with no website or hosting needed. A peer sends a typed answer or a voice note; you run one command and paste the result into a DM.
+
+**Works and was verified (demo mode)**
+- `node scripts/score-file.js <file> [--question id] [--format chat|markdown] [--out file] [--full]`.
+- A typed answer (.txt or .md) is scored out of 85, because fluency can't be measured from text. A voice note (.m4a, .mp3, .wav, .webm and others) is transcribed and scored out of 100 with fluency measured.
+- Output formats: `chat` (WhatsApp-style, kept under 1,800 characters) and `markdown`.
+- The command prints a warning to the screen whenever it is running in demo mode, so sample scores are never mistaken for a real one. It fails with a clear message and exit code on a missing file or a provider error.
+- `docs/pilot-guide.md`: a plain-English guide covering what to ask peers to send, how to run it, asking for £5 only after they have seen the report, the consent point, and what to log in the demand ledger.
+- 154 tests pass.
+
+**Still unverified:** a real voice note through real Whisper, and real Anthropic scoring.
+
+**Needed from you:** the two API keys in `.env`, then `docs/pilot-guide.md`.
+
 ## v1.6: run in a real browser, simpler git workflow
 
 Documentation only. No code changed; the 137 tests are unaffected.

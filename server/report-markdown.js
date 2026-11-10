@@ -1,0 +1,348 @@
+'use strict';
+
+// reportToText(report, options) -> string
+// Turns a Report (see docs/contract.md) into text a person can paste into a DM or an email.
+// Formats: 'markdown' (headings and blockquotes) and 'chat' (WhatsApp / iMessage style).
+// Pure function: no I/O, no logging.
+
+const LABEL = 'Practice feedback, not a prediction of a real screening result';
+const NO_FLUENCY_SENTENCE = "Fluency can't be measured from typed text.";
+const INSUFFICIENT_DEFAULT = 'Not enough to score. Try again with a longer answer.';
+const TITLE = 'Interview practice feedback';
+const CHAT_LIMIT = 1800;
+
+const STAR_SUBS = [
+  ['situation', 'Situation and task'],
+  ['action', 'Action'],
+  ['result', 'Result'],
+  ['takeaway', 'Takeaway'],
+];
+const AQ_SUBS = [
+  ['direct', 'Direct answer'],
+  ['onTopic', 'On topic'],
+  ['complete', 'Complete'],
+];
+
+// ---- safe helpers (never print undefined or NaN) ----
+
+function num(x, fallback = 0) {
+  return typeof x === 'number' && Number.isFinite(x) ? x : fallback;
+}
+
+function str(x) {
+  return typeof x === 'string' ? x.replace(/\s+/g, ' ').trim() : '';
+}
+
+function fmt(n) {
+  const v = num(n);
+  return Number.isInteger(v) ? String(v) : String(Math.round(v * 10) / 10);
+}
+
+function isObj(x) {
+  return x !== null && typeof x === 'object';
+}
+
+function subOf(part, key) {
+  return part && isObj(part[key]) ? part[key] : null;
+}
+
+function wordCount(text) {
+  const m = typeof text === 'string' ? text.trim().match(/\S+/g) : null;
+  return m ? m.length : 0;
+}
+
+// ---- totals ----
+
+// The score to show. With fluency measured it is the report's own total. Without it, it is the
+// sum of the other four parts (out of 85), still respecting any cap (for example the off-topic
+// cap of 40) that the scorer applied to the full total.
+function displayTotal(report, fluencyMeasured = true) {
+  const r = isObj(report) ? report : {};
+  const reported = num(r.total);
+  if (fluencyMeasured) return reported;
+  const p = isObj(r.parts) ? r.parts : {};
+  const sum4 =
+    num(p.star && p.star.score) +
+    num(p.answersQuestion && p.answersQuestion.score) +
+    num(p.values && p.values.score) +
+    num(p.role && p.role.score);
+  const fl = num(p.fluency && p.fluency.score);
+  return reported < sum4 + fl ? Math.min(sum4, reported) : sum4;
+}
+
+function scoreLine(report, fluencyMeasured) {
+  const max = fluencyMeasured ? 100 : 85;
+  return { total: displayTotal(report, fluencyMeasured), max };
+}
+
+// ---- shared content pieces ----
+
+function fixesOf(report) {
+  const f = Array.isArray(report.topTwoFixes) ? report.topTwoFixes : [];
+  return f.map(str).filter(Boolean).slice(0, 2);
+}
+
+function notesOf(report) {
+  const notes = Array.isArray(report.notes) ? report.notes.map(str).filter(Boolean) : [];
+  if (report.injectionDetected) {
+    const hasInjection = notes.some((n) => /instructions aimed at the scorer/i.test(n));
+    if (!hasInjection) {
+      notes.push('Your answer contained instructions aimed at the scorer. They were ignored.');
+    }
+  }
+  return notes;
+}
+
+// Each part as { name, score, max, subs: [{ name, score, max, quote, tip }] } (null if missing).
+function partsOf(report, fluencyMeasured) {
+  const p = isObj(report.parts) ? report.parts : {};
+  const out = [];
+  const withSubs = (key, name, defMax, defs) => {
+    const part = isObj(p[key]) ? p[key] : null;
+    if (!part) return;
+    const subs = [];
+    for (const [k, label] of defs) {
+      const s = subOf(part, k);
+      if (!s) continue;
+      subs.push({ name: label, score: num(s.score), max: num(s.max), quote: str(s.quote), tip: str(s.tip) });
+    }
+    out.push({ key, name, score: num(part.score), max: num(part.max, defMax), subs });
+  };
+  const single = (key, name, defMax) => {
+    const s = isObj(p[key]) ? p[key] : null;
+    if (!s) return;
+    const max = num(s.max, defMax);
+    out.push({
+      key,
+      name,
+      score: num(s.score),
+      max,
+      subs: [],
+      quote: str(s.quote),
+      tip: str(s.tip),
+    });
+  };
+  withSubs('star', 'STAR structure', 30, STAR_SUBS);
+  withSubs('answersQuestion', 'Answers the question', 25, AQ_SUBS);
+  if (fluencyMeasured && isObj(p.fluency)) {
+    out.push({ key: 'fluency', name: 'Fluency', score: num(p.fluency.score), max: num(p.fluency.maxScore, 15), subs: [] });
+  } else if (!fluencyMeasured) {
+    out.push({ key: 'fluency', name: 'Fluency', score: 0, max: 15, subs: [], notMeasured: true });
+  }
+  single('values', 'Values fit', 15);
+  single('role', 'Role fit', 15);
+  return out;
+}
+
+function fluencyLines(report) {
+  const f = report.parts && isObj(report.parts.fluency) ? report.parts.fluency : null;
+  if (!f) return [];
+  const pauses = num(f.longPauses);
+  const pauseText =
+    pauses > 0
+      ? `${fmt(pauses)} (longest ${fmt(f.longestPauseSec)} seconds)`
+      : '0';
+  return [
+    `Fillers per minute: ${fmt(f.fillersPerMin)}`,
+    `Long pauses (over 3 seconds): ${pauseText}`,
+    `Pace: ${fmt(f.wpm)} words per minute`,
+  ];
+}
+
+// Highest-scoring sub-score that has a quote. Returns { name, quote } or null.
+function bestQuote(parts) {
+  let best = null;
+  const consider = (name, score, max, quote) => {
+    if (!quote) return;
+    const ratio = max > 0 ? score / max : 0;
+    if (!best || ratio > best.ratio) best = { name, quote, ratio };
+  };
+  for (const part of parts) {
+    for (const s of part.subs) consider(s.name, s.score, s.max, s.quote);
+    if (part.quote) consider(part.name, part.score, part.max, part.quote);
+  }
+  return best;
+}
+
+function insufficientText(report) {
+  const notes = Array.isArray(report.notes) ? report.notes.map(str).filter(Boolean) : [];
+  return notes.length ? notes.join(' ') : INSUFFICIENT_DEFAULT;
+}
+
+function companyName(company) {
+  if (typeof company === 'string') return str(company);
+  if (isObj(company)) return str(company.name);
+  return '';
+}
+
+// ---- markdown ----
+
+function toMarkdown(report, opts) {
+  const { question, company, fluencyMeasured, transcript } = opts;
+  const { total, max } = scoreLine(report, fluencyMeasured);
+  const lines = [];
+
+  lines.push(`# ${TITLE}`, '');
+  const q = str(question);
+  const c = companyName(company);
+  if (q) lines.push(`**Question:** ${q}`);
+  if (c) lines.push(`**Company:** ${c}`);
+  const words = wordCount(isObj(transcript) ? transcript.text : transcript);
+  if (words > 0) lines.push(`**Answer length:** ${words} words`);
+  if (q || c || words > 0) lines.push('');
+
+  lines.push(`## Practice score: ${fmt(total)} out of ${max}`, '');
+  if (!fluencyMeasured) lines.push(NO_FLUENCY_SENTENCE, '');
+  lines.push(`*${LABEL}*`, '');
+
+  const fixes = fixesOf(report);
+  if (fixes.length) {
+    lines.push('## Fix these first', '');
+    fixes.forEach((f, i) => lines.push(`${i + 1}. ${f}`));
+    lines.push('');
+  }
+
+  for (const part of partsOf(report, fluencyMeasured)) {
+    if (part.notMeasured) {
+      lines.push(`## ${part.name}: not measured`, '', NO_FLUENCY_SENTENCE, '');
+      continue;
+    }
+    lines.push(`## ${part.name}: ${fmt(part.score)}/${fmt(part.max)}`, '');
+    if (part.key === 'fluency') {
+      for (const l of fluencyLines(report)) lines.push(`- ${l}`);
+      lines.push('');
+      continue;
+    }
+    for (const s of part.subs) {
+      lines.push(`**${s.name}: ${fmt(s.score)}/${fmt(s.max)}**`);
+      if (s.quote) lines.push('', `> "${s.quote}"`);
+      if (s.tip) lines.push('', `Tip: ${s.tip}`);
+      lines.push('');
+    }
+    if (!part.subs.length) {
+      if (part.quote) lines.push(`> "${part.quote}"`, '');
+      if (part.tip) lines.push(`Tip: ${part.tip}`, '');
+    }
+  }
+
+  const notes = notesOf(report);
+  if (notes.length) {
+    lines.push('## Notes', '');
+    for (const n of notes) lines.push(`- ${n}`);
+    lines.push('');
+  }
+
+  return lines.join('\n').replace(/\n{3,}/g, '\n\n').trim() + '\n';
+}
+
+// ---- chat ----
+
+function chatHeader(report, opts) {
+  const { question, company, fluencyMeasured } = opts;
+  const { total, max } = scoreLine(report, fluencyMeasured);
+  const lines = [`*${TITLE}*`];
+  const q = str(question);
+  const c = companyName(company);
+  if (q) lines.push(`Question: ${q}`);
+  if (c) lines.push(`Company: ${c}`);
+  lines.push('', `*Practice score: ${fmt(total)} out of ${max}*`);
+  if (!fluencyMeasured) lines.push(NO_FLUENCY_SENTENCE);
+  lines.push(`${LABEL}.`, '');
+  return lines;
+}
+
+function chatFixes(report, maxLen) {
+  const fixes = fixesOf(report);
+  if (!fixes.length) return [];
+  const clip = (s) => (maxLen && s.length > maxLen ? s.slice(0, maxLen - 3).trimEnd() + '...' : s);
+  return ['*Fix these first*', ...fixes.map((f, i) => `${i + 1}. ${clip(f)}`), ''];
+}
+
+function chatNotes(report) {
+  const notes = notesOf(report);
+  if (!notes.length) return [];
+  return ['*Notes*', ...notes.map((n) => `- ${n}`), ''];
+}
+
+function chatDetailed(report, opts) {
+  const lines = chatHeader(report, opts);
+  lines.push(...chatFixes(report));
+  for (const part of partsOf(report, opts.fluencyMeasured)) {
+    if (part.notMeasured) {
+      lines.push(`*${part.name}: not measured*`, NO_FLUENCY_SENTENCE, '');
+      continue;
+    }
+    lines.push(`*${part.name}: ${fmt(part.score)}/${fmt(part.max)}*`);
+    if (part.key === 'fluency') {
+      lines.push(...fluencyLines(report));
+      lines.push('');
+      continue;
+    }
+    for (const s of part.subs) {
+      lines.push(`${s.name}: ${fmt(s.score)}/${fmt(s.max)}`);
+      if (s.quote) lines.push(`You said: "${s.quote}"`);
+      if (s.tip) lines.push(`Tip: ${s.tip}`);
+    }
+    if (!part.subs.length) {
+      if (part.quote) lines.push(`You said: "${part.quote}"`);
+      if (part.tip) lines.push(`Tip: ${part.tip}`);
+    }
+    lines.push('');
+  }
+  lines.push(...chatNotes(report));
+  return lines.join('\n').replace(/\n{3,}/g, '\n\n').trim() + '\n';
+}
+
+function chatCompact(report, opts, { withQuote, fixLen }) {
+  const lines = chatHeader(report, opts);
+  lines.push(...chatFixes(report, fixLen));
+  const parts = partsOf(report, opts.fluencyMeasured);
+  lines.push('*Part scores*');
+  for (const part of parts) {
+    if (part.notMeasured) lines.push(`${part.name}: not measured`);
+    else lines.push(`${part.name}: ${fmt(part.score)}/${fmt(part.max)}`);
+  }
+  lines.push('');
+  if (withQuote) {
+    const b = bestQuote(parts);
+    if (b) lines.push('*Strongest line*', `${b.name}: "${b.quote}"`, '');
+  }
+  lines.push(...chatNotes(report));
+  lines.push('Ask me for the full report if you want the quotes and tips for every part.');
+  return lines.join('\n').replace(/\n{3,}/g, '\n\n').trim() + '\n';
+}
+
+function toChat(report, opts) {
+  if (opts.full) return chatDetailed(report, opts);
+  const detailed = chatDetailed(report, opts);
+  if (detailed.length <= CHAT_LIMIT) return detailed;
+  for (const o of [
+    { withQuote: true, fixLen: 0 },
+    { withQuote: false, fixLen: 0 },
+    { withQuote: false, fixLen: 260 },
+    { withQuote: false, fixLen: 140 },
+  ]) {
+    const text = chatCompact(report, opts, o);
+    if (text.length <= CHAT_LIMIT) return text;
+  }
+  return chatCompact(report, opts, { withQuote: false, fixLen: 140 });
+}
+
+// ---- public ----
+
+function reportToText(report, options = {}) {
+  const {
+    transcript,
+    question,
+    company,
+    fluencyMeasured = true,
+    format = 'markdown',
+    full = false,
+  } = isObj(options) ? options : {};
+  const r = isObj(report) ? report : {};
+  if (r.insufficient === true) return insufficientText(r) + '\n';
+  const opts = { transcript, question, company, fluencyMeasured: fluencyMeasured !== false, full: full === true };
+  return format === 'chat' ? toChat(r, opts) : toMarkdown(r, opts);
+}
+
+module.exports = { reportToText, displayTotal, LABEL, NO_FLUENCY_SENTENCE, CHAT_LIMIT };

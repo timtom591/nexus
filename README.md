@@ -43,6 +43,8 @@ For real scoring, copy `.env.example` to `.env` and add `OPENAI_API_KEY` and `AN
 npm test
 ```
 
+To score a peer's answer by hand before any website is online, see `docs/pilot-guide.md`. It uses `node scripts/score-file.js`.
+
 ## Layout
 
 | Path | What it does |
