@@ -27,14 +27,21 @@ If you add anything that stores data (logging transcripts, analytics, a saved hi
 
 ## Checking the no-retention claim
 
-The privacy page says the app keeps no audio, transcripts or scores. `test/privacy.test.js` makes that checkable in two ways:
+The privacy page says the app keeps no audio, transcripts or scores. `test/privacy.test.js` makes that checkable in three ways:
 
 - A static scan of every `.js` file under `server/`. It fails if it finds code that writes or appends to files, opens files for writing, makes directories or renames files, imports a database or cloud-storage client, writes straight to stdout or stderr, calls an unexpected web address, or passes things like the request body, transcript, audio, headers or a pass code to `console.*`. The scanner is tested against planted violations, so you know it can fail.
+- The same static scan of every `.js` file under `scripts/`, whatever is there when the tests run, so a new script is covered with no change to the test. Scripts are run by you from a terminal, so printing the report you asked for to stdout or stderr is allowed, but the arguments of every print (`console.*`, `process.stdout.write`, `process.stderr.write`, and print functions like `log = console.log`) get the same check for transcripts, quotes, ledger rows and notes, keys and pass codes. It also fails if any script prints an environment value such as an API key, secret or token (checking whether one is set, like `process.env.X ? 'set' : 'missing'`, is fine). Writes to disk, databases and unknown web addresses fail exactly as in `server/`, except for this short allow-list. Each entry is one exact call in one named file; it stops applying if the call is moved, copied or changed, and the test fails if an entry no longer matches:
+  - `scripts/score-file.js`: `fs.writeFileSync(path.resolve(opts.out), text, 'utf8')`. The `--out` option: you explicitly asked for the report file. It is the same report printed to stdout.
+  - `scripts/score-file.js`: `stdout(text...)`. Prints the report you asked for.
+  - `scripts/score-file.js`: the `stderr(...)` "Providers: ..." note. It names the provider modes; `isText` is only a yes/no that picks a fixed phrase.
+  - `scripts/consistency.js`: `log(advice.text)`. Fixed advice built from score spreads, not answer text.
+
+  `scripts/make-pass.js` prints the pass codes it creates; that is what it is for, and it needs no entry because it prints them by a plain variable. `scripts/ledger.js` reads your private CSV and prints counts and follow-ups by initials, never the notes. Treat their output, and any `--out` file, as private.
 - A runtime check. It starts the server, sends a request containing a unique marker string (including a failing request), and asserts the marker never appears on stdout or stderr.
 
-What this proves: this app's own code, as it stands in the repo, does not write those things to disk or to its own logs.
+What this proves: this app's own code in `server/` and `scripts/`, as it stands in the repo, does not write those things to disk or to its own logs.
 
-What it does not prove: anything about your host (server and proxy logs, backups, platform logging), OpenAI or Anthropic. It also cannot catch every trick (code built at run time, a new dependency, or a change in an unscanned folder). It is a guard against accidents, not an audit, and the privacy page says so. Do not describe it as an audit anywhere.
+What it does not prove: anything about your host (server and proxy logs, backups, platform logging), OpenAI or Anthropic. It also cannot catch every trick (code built at run time, a value copied into an innocently named variable before printing, a new dependency, or a change in an unscanned folder such as `public/`). It is a guard against accidents, not an audit, and the privacy page says so. Do not describe it as an audit anywhere.
 
 Before launch, read OpenAI's and Anthropic's current API data-retention and data-usage terms (and check for a DPA), then make the retention sentences in `public/privacy.html` match what they say. Terms change, so re-check from time to time. Also check what your host logs and for how long, and name it on the privacy page.
 

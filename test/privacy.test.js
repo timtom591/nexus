@@ -2,8 +2,11 @@
 
 // Makes the "we keep nothing" claim checkable. Two parts:
 //  1. A static scan of server/**/*.js (scanSources) that fails on filesystem writes, database or
-//     storage clients, unexpected network destinations, direct stdout/stderr use, and console.*
-//     calls that mention request or answer data. The scanner is tested against planted violations.
+//     storage clients, unexpected network destinations, direct stdout/stderr use, console.*
+//     calls that mention request or answer data, and env values in output. The same scanner covers
+//     scripts/**/*.js (scanScripts) with a scripts profile: printing the operator's report is allowed,
+//     and the few findings that are fine are listed one by one in SCRIPT_ALLOWLIST. The scanner is
+//     tested against planted violations for both.
 //  2. A runtime check: send requests containing a unique marker through the real HTTP server and
 //     assert the marker never reaches stdout or stderr.
 //
@@ -18,6 +21,7 @@ const { createServer } = require('../server/index');
 const { createLimiter } = require('../server/limits');
 
 const SERVER_DIR = path.join(__dirname, '..', 'server');
+const SCRIPTS_DIR = path.join(__dirname, '..', 'scripts');
 
 // ---------------------------------------------------------------------------------------------
 // Allow-list. Everything the scanner tolerates is listed here, with the reason.
@@ -49,6 +53,56 @@ const SENSITIVE_WORDS = new Set([
   'raw', 'payload', 'buffer', 'chunk', 'chunks', 'input', 'data', 'question', 'answer', 'report',
   'description', 'jobdescription', 'jd', 'key', 'secret', 'token', 'cookie', 'authorization',
 ]);
+
+// ---------------------------------------------------------------------------------------------
+// scripts/ profile. Scripts are run by the operator from a terminal, so printing the report they
+// asked for is their job. Differences from server/:
+//  - process.stdout.write / process.stderr.write calls are allowed, but their arguments get the same
+//    sensitive-data check as console.* (in server/ any stdout/stderr use fails).
+//  - Naming a print function (`log = console.log`, `const stdout = (s) => process.stdout.write(s)`)
+//    is allowed, and calls through that name get the same check. Any other console aliasing fails.
+//  - A few more sensitive words (quotes, CSV rows and notes from the private ledger, env).
+// Everything else (fs writes, databases, unknown hosts, env values in output) is the same as server/.
+// ---------------------------------------------------------------------------------------------
+
+const SCRIPT_EXTRA_WORDS = [
+  'env', 'quote', 'quotes', 'excerpt', 'transcripts', 'answers', 'notes', 'note', 'row', 'rows', 'csv',
+  'keys', 'secrets', 'tokens', 'codes',
+];
+const SCRIPT_SENSITIVE_WORDS = new Set([...SENSITIVE_WORDS, ...SCRIPT_EXTRA_WORDS]);
+
+// The only scripts/ findings tolerated. Each entry is one occurrence: the file, the rule, the exact
+// call (whitespace collapsed, comments removed, string contents kept) and why it is fine. An entry
+// matches at most once, only in its own file, and an entry that no longer matches fails the test,
+// so moving, copying or editing an allowed call needs a fresh review here.
+const SCRIPT_ALLOWLIST = [
+  {
+    file: 'scripts/score-file.js',
+    rule: 'fs-write',
+    call: "fs.writeFileSync(path.resolve(opts.out), text, 'utf8')",
+    reason: 'score-file.js --out: operator explicitly asked for the report file; it is the same report printed to stdout',
+  },
+  {
+    file: 'scripts/score-file.js',
+    rule: 'output-sensitive',
+    call: "stdout(text.endsWith('\\n') ? text : text + '\\n')",
+    reason: 'score-file.js prints the report the operator asked for to stdout (text is the report, not a log)',
+  },
+  {
+    file: 'scripts/score-file.js',
+    rule: 'output-sensitive',
+    call:
+      "stderr(`Providers: transcription ${isText ? 'not used (typed answer)' : tr.mode}, scoring ${llm.mode}.` + " +
+      "(demo ? ' DEMO output: sample scores, not a real score of this answer.' : '') + '\\n', )",
+    reason: 'score-file.js provider-mode note; isText is a boolean that picks a fixed phrase',
+  },
+  {
+    file: 'scripts/consistency.js',
+    rule: 'output-sensitive',
+    call: 'log(advice.text)',
+    reason: 'consistency.js prints fixed threshold advice built from part spreads (thresholdAdvice), not answer text',
+  },
+];
 
 // ---------------------------------------------------------------------------------------------
 // Rule tables
@@ -267,10 +321,42 @@ function wordsOf(identifier) {
     .filter(Boolean);
 }
 
-function scanOne({ name, source }) {
+// Presence tests on an env value print true/false or a fixed phrase, never the value:
+// !process.env.X, Boolean(process.env.X), process.env.X ? 'set' : 'missing', 'X' in process.env.
+const ENV_MEMBER = 'process\\s*\\.\\s*env\\s*(?:\\.\\s*[\\w$]+|\\[[^\\]]*\\])';
+const ENV_PRESENCE = new RegExp(
+  `(?:!+\\s*|\\bBoolean\\s*\\(\\s*)${ENV_MEMBER}|${ENV_MEMBER}\\s*\\?(?![.?])|['"][^'"\\n]*['"]\\s+in\\s+process\\s*\\.\\s*env\\b`,
+  'g',
+);
+const ENV_REF = /\bprocess\s*\.\s*env\b/;
+
+// Text of the call that starts at index (callee through its closing parenthesis), comments removed,
+// strings kept, whitespace collapsed. Used to match SCRIPT_ALLOWLIST entries exactly.
+function callTextAt(keep, mask, index) {
+  // Include the object the call is made on (fs.writeFileSync, not just writeFileSync).
+  for (let m; (m = /([A-Za-z_$][\w$]*\s*\.\s*)$/.exec(mask.slice(Math.max(0, index - 80), index))); ) index -= m[1].length;
+  const open = mask.indexOf('(', index);
+  if (open < 0) return snippetAt(keep, index);
+  let depth = 0;
+  let end = mask.length - 1;
+  for (let k = open; k < mask.length; k++) {
+    if (mask[k] === '(') depth++;
+    else if (mask[k] === ')' && --depth === 0) {
+      end = k;
+      break;
+    }
+  }
+  return keep.slice(index, end + 1).replace(/\s+/g, ' ').replace(/\(\s/g, '(').trim();
+}
+
+// profile 'server' (default) or 'scripts'; see the scripts/ profile notes above.
+function scanOne({ name, source }, profile = 'server') {
+  const isScripts = profile === 'scripts';
+  const words = isScripts ? SCRIPT_SENSITIVE_WORDS : SENSITIVE_WORDS;
   const out = [];
-  const add = (rule, index, text, detail) => out.push({ file: name, line: lineOf(source, index), rule, snippet: detail || snippetAt(text, index) });
   const { keep, mask } = scrub(String(source));
+  const add = (rule, index, text, detail) =>
+    out.push({ file: name, line: lineOf(source, index), rule, snippet: detail || snippetAt(text, index), call: callTextAt(keep, mask, index) });
 
   // fs-write: filesystem writes, appends, directory creation, renames.
   const { objs, bare } = fsNames(keep);
@@ -309,30 +395,82 @@ function scanOne({ name, source }) {
     if (!ALLOWED_HOSTS.has(host)) add('foreign-url', m.index, keep, `host "${host}"`);
   }
 
-  // stdio: writing to stdout or stderr directly bypasses the console check.
-  for (const m of mask.matchAll(/\bprocess\s*\.\s*(?:stdout|stderr)\b/g)) add('stdio', m.index, mask);
+  // Output calls whose arguments are checked: console.*( always; in scripts/ also
+  // process.stdout/stderr.write( and calls through a named print function.
+  const sinks = [];
+  for (const m of mask.matchAll(/\bconsole\s*\.\s*\w+\s*\(/g)) sinks.push({ m, rule: 'console-sensitive' });
 
-  // console: aliasing, and calls whose arguments mention request or answer data.
-  for (const m of mask.matchAll(/\bconsole\b(?!\s*\.\s*\w+\s*\()/g)) add('console-alias', m.index, mask);
-  for (const m of mask.matchAll(/\bconsole\s*\.\s*\w+\s*\(/g)) {
-    const args = argsFrom(mask, m.index + m[0].length - 1).replace(ALLOWED_ERROR_PROPS, '');
-    const hits = [];
-    for (const id of args.match(/[A-Za-z_$][\w$]*/g) || []) {
-      if (wordsOf(id).some((w) => SENSITIVE_WORDS.has(w))) hits.push(id);
+  // stdio: in server/, writing to stdout or stderr directly bypasses the console check.
+  const stdioRe = /\bprocess\s*\.\s*(?:stdout|stderr)\b(\s*\.\s*write\s*\()?/g;
+  for (const m of mask.matchAll(stdioRe)) {
+    if (isScripts && m[1]) sinks.push({ m, rule: 'output-sensitive' });
+    else if (!(isScripts && isPrinterDecl(mask, m.index))) add('stdio', m.index, mask);
+  }
+
+  // Named print functions (scripts/ only): `log = console.log` or `const out = ... process.stdout ...`.
+  const printers = new Set();
+  const consoleAliasAt = new Set();
+  if (isScripts) {
+    for (const m of mask.matchAll(/([A-Za-z_$][\w$]*)\s*=\s*(console\s*\.\s*\w+)\b(?!\s*[.(])/g)) {
+      printers.add(m[1]);
+      consoleAliasAt.add(m.index + m[0].indexOf(m[2]));
     }
-    if (hits.length) add('console-sensitive', m.index, mask, `${m[0].trim()}...) mentions ${[...new Set(hits)].join(', ')}`);
+    for (const m of mask.matchAll(/\b(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=[^;\n]*\bprocess\s*\.\s*(?:stdout|stderr)\b/g)) {
+      printers.add(m[1]);
+    }
+    if (printers.size) {
+      const callRe = new RegExp(`(?<![\\w$.])(?:${[...printers].map((p) => p.replace(/[$]/g, '\\$')).join('|')})\\s*\\(`, 'g');
+      for (const m of mask.matchAll(callRe)) sinks.push({ m, rule: 'output-sensitive' });
+    }
+  }
+
+  // console-alias: passing console.* around would dodge the argument check.
+  for (const m of mask.matchAll(/\bconsole\b(?!\s*\.\s*\w+\s*\()/g)) {
+    if (!consoleAliasAt.has(m.index)) add('console-alias', m.index, mask);
+  }
+
+  // env-print: an env value (API key, secret, token ...) in output. Presence tests are fine.
+  // console-sensitive / output-sensitive: output arguments that mention request or answer data.
+  for (const { m, rule } of sinks) {
+    const args = argsFrom(mask, m.index + m[0].length - 1).replace(ALLOWED_ERROR_PROPS, '').replace(ENV_PRESENCE, '');
+    if (ENV_REF.test(args)) add('env-print', m.index, mask, `${m[0].trim()}...) prints a process.env value`);
+    const hits = [];
+    for (const id of args.replace(/\bprocess\s*\.\s*env\b/g, '').match(/[A-Za-z_$][\w$]*/g) || []) {
+      if (wordsOf(id).some((w) => words.has(w))) hits.push(id);
+    }
+    if (hits.length) add(rule, m.index, mask, `${m[0].trim()}...) mentions ${[...new Set(hits)].join(', ')}`);
   }
   return out;
 }
 
-// files: [{ name, source }] -> [{ file, line, rule, snippet }]
-function scanSources({ files }) {
+// True when the process.stdout/stderr at index is inside a print-function declaration such as
+// `const stdout = io.stdout || ((s) => process.stdout.write(s))` (scripts/ only; its calls are checked).
+function isPrinterDecl(mask, index) {
+  const lineStart = mask.lastIndexOf('\n', index - 1) + 1;
+  return /\b(?:const|let|var)\s+[A-Za-z_$][\w$]*\s*=[^;]*$/.test(mask.slice(lineStart, index));
+}
+
+// files: [{ name, source }] -> [{ file, line, rule, snippet, call }]
+function scanSources({ files, profile = 'server' }) {
   const all = [];
-  for (const f of files) all.push(...scanOne(f));
+  for (const f of files) all.push(...scanOne(f, profile));
   return all.sort((a, b) => (a.file < b.file ? -1 : a.file > b.file ? 1 : a.line - b.line));
 }
 
-module.exports = { scanSources };
+// Scans scripts/ code and removes SCRIPT_ALLOWLIST occurrences (each entry at most once, own file only).
+// -> { violations, unused } where unused lists allowlist entries that matched nothing.
+function scanScripts({ files, allowlist = SCRIPT_ALLOWLIST }) {
+  const remaining = allowlist.map((entry) => ({ entry, used: false }));
+  const violations = [];
+  for (const v of scanSources({ files, profile: 'scripts' })) {
+    const slot = remaining.find((r) => !r.used && r.entry.file === v.file && r.entry.rule === v.rule && r.entry.call === v.call);
+    if (slot) slot.used = true;
+    else violations.push(v);
+  }
+  return { violations, unused: remaining.filter((r) => !r.used).map((r) => r.entry) };
+}
+
+module.exports = { scanSources, scanScripts, SCRIPT_ALLOWLIST };
 
 // ---------------------------------------------------------------------------------------------
 // Detector tests: it must be able to fail
@@ -423,17 +561,97 @@ test('scanner copes with CRLF line endings', () => {
 });
 
 // ---------------------------------------------------------------------------------------------
+// Detector tests for the scripts/ profile and its allow-list
+// ---------------------------------------------------------------------------------------------
+
+const scanScript = (source, name = 'scripts/planted.js') => scanScripts({ files: [{ name, source }] }).violations;
+const ALLOWED_WRITE = "const fs = require('node:fs');\nconst path = require('node:path');\nfs.writeFileSync(path.resolve(opts.out), text, 'utf8');";
+
+const PLANTED_SCRIPTS = [
+  ['unlisted writeFileSync of a transcript', "const fs = require('node:fs');\nfs.writeFileSync('answers/last.txt', transcript.text);", 'fs-write', 2],
+  ['unlisted writeFileSync in score-file.js itself', "const fs = require('node:fs');\nfs.writeFileSync('cache.json', JSON.stringify(report));", 'fs-write', 2, 'scripts/score-file.js'],
+  ['appendFileSync of a ledger row', "const fs = require('node:fs');\nfs.appendFileSync('history.csv', row + '\\n');", 'fs-write', 2],
+  ['createWriteStream for a run log', "const { createWriteStream } = require('node:fs');\nconst out = createWriteStream('runs.log');", 'fs-write', 2],
+  ['mkdirSync of an output folder', "const fs = require('node:fs');\nfs.mkdirSync('reports', { recursive: true });", 'fs-write', 2],
+  ['renameSync into a new path', "const fs = require('node:fs');\nfs.renameSync(tmp, 'reports/keep.md');", 'fs-write', 2],
+  ['copyFileSync of the private CSV', "const fs = require('fs');\nfs.copyFileSync(opts.file, 'backup.csv');", 'fs-write', 2],
+  ['fs/promises writeFile', "const fsp = require('node:fs/promises');\nawait fsp.writeFile('t.json', text);", 'fs-write', 2],
+  ['the allow-listed --out write moved to another script', ALLOWED_WRITE, 'fs-write', 3, 'scripts/ledger.js'],
+  ['the allow-listed --out write copied twice in score-file.js', ALLOWED_WRITE + "\nfs.writeFileSync(path.resolve(opts.out), text, 'utf8');", 'fs-write', 4, 'scripts/score-file.js'],
+  ['console.log of transcript.text', 'console.log(transcript.text);', 'console-sensitive', 1],
+  ['console.log of a quote', "for (const q of report.quotes) console.log('>', q.quote);", 'console-sensitive', 1],
+  ['console.log of an API key', 'console.log(process.env.ANTHROPIC_API_KEY);', 'env-print', 1],
+  ['console.log of a secret in a template', 'console.log(`secret is ${process.env.PASS_SECRET}`);', 'env-print', 1],
+  ['console.log of an env value by bracket', "console.log(process.env['OPENAI_API_KEY']);", 'env-print', 1],
+  ['console.log of the whole environment', 'console.log(JSON.stringify(process.env));', 'env-print', 1],
+  ['process.stdout.write of a token', 'process.stdout.write(process.env.DEPLOY_TOKEN + "\\n");', 'env-print', 1],
+  ['console.log of a key read into a variable', 'const apiKey = process.env.ANTHROPIC_API_KEY;\nconsole.log(apiKey);', 'console-sensitive', 2],
+  ['process.stderr.write of the transcript', 'process.stderr.write(transcript.text);', 'output-sensitive', 1],
+  ['log alias of the transcript', 'function main(argv, log = console.log) {\n  log(transcript.text);\n}', 'output-sensitive', 2],
+  ['stdout wrapper printing ledger notes', "const stdout = io.stdout || ((s) => process.stdout.write(s));\nstdout(row.notes + '\\n');", 'output-sensitive', 2],
+  ['console.log passed as an argument', 'run(5, { log: console.log });', 'console-alias', 1],
+  ['process.stdout piped somewhere', 'stream.pipe(process.stdout);', 'stdio', 1],
+  ['the allow-listed log(advice.text) moved to another script', 'function run(log = console.log) {\n  log(advice.text);\n}', 'output-sensitive', 2, 'scripts/smoke.js'],
+  ['a database client', "const { DatabaseSync } = require('node:sqlite');", 'storage-client', 1],
+  ['post to an unknown host', "fetch('https://collect.example.net/x', { method: 'POST' });", 'foreign-url', 1],
+];
+
+for (const [label, source, rule, line, name = 'scripts/planted.js'] of PLANTED_SCRIPTS) {
+  test(`scripts scanner catches: ${label}`, () => {
+    const found = scanScript(source, name);
+    assert.ok(
+      found.some((v) => v.rule === rule && v.line === line && v.file === name),
+      `expected rule ${rule} on line ${line} in ${name}, got ${JSON.stringify(found)}`,
+    );
+  });
+}
+
+const CLEAN_SCRIPTS = [
+  ['reads files', "const fs = require('node:fs');\nconst t = fs.readFileSync(path.resolve(opts.file), 'utf8');\nconst q = JSON.parse(fs.readFileSync('data/questions.json', 'utf8'));"],
+  ['fixed messages through console, stdout and stderr', "console.log('OK: deploy answers.');\nprocess.stdout.write('done\\n');\nprocess.stderr.write('Unexpected error.\\n');"],
+  ['error message on stderr', "process.stderr.write(err.message + '\\n');"],
+  ['print wrappers with non-sensitive arguments', "const stdout = io.stdout || ((s) => process.stdout.write(s));\nconst stderr = io.stderr || ((s) => process.stderr.write(s));\nstdout(render(summary));\nstderr(REMINDER + '\\n');"],
+  ['log alias with scores only', "async function run(runs, { log = console.log } = {}) {\n  log(`run ${i}: ${total}`);\n  log(formatTable(totals, parts));\n}"],
+  ['env presence checks', "console.log(`Anthropic: ${process.env.ANTHROPIC_API_KEY ? 'set' : 'missing'}`);\nconsole.log('OpenAI set:', Boolean(process.env.OPENAI_API_KEY));\nif (!process.env.PASS_SECRET) console.error('PASS_SECRET is not set.');\nconsole.log('PORT' in process.env);\nconsole.log(!!process.env['OPENAI_API_KEY']);"],
+  ['env read outside output', "const secret = process.env.PASS_SECRET;\nconst codes = make(secret);"],
+  ['the allow-listed --out write in score-file.js', ALLOWED_WRITE, 'scripts/score-file.js'],
+];
+
+for (const [label, source, name = 'scripts/planted.js'] of CLEAN_SCRIPTS) {
+  test(`scripts scanner does not flag: ${label}`, () => {
+    assert.deepEqual(scanScript(source, name), []);
+  });
+}
+
+test('scripts allow-list: every entry names a file, rule, exact call and reason', () => {
+  assert.ok(SCRIPT_ALLOWLIST.length > 0);
+  for (const e of SCRIPT_ALLOWLIST) {
+    assert.match(e.file, /^scripts\/[\w.-]+\.js$/);
+    assert.ok(['fs-write', 'output-sensitive', 'console-sensitive'].includes(e.rule), `unexpected rule ${e.rule}`);
+    assert.ok(e.call && e.call.includes('('), 'call must be the exact call text');
+    assert.ok(e.reason && e.reason.length > 20, 'reason must say why');
+  }
+  // No entry for scripts/smoke.js: a deploy check has no reason to write files or print values.
+  assert.ok(!SCRIPT_ALLOWLIST.some((e) => e.file === 'scripts/smoke.js'));
+});
+
+test('scripts allow-list entries do not apply to server/ code', () => {
+  const found = scanSources({ files: [{ name: 'server/x.js', source: ALLOWED_WRITE }] });
+  assert.ok(found.some((v) => v.rule === 'fs-write'));
+});
+
+// ---------------------------------------------------------------------------------------------
 // The real scan
 // ---------------------------------------------------------------------------------------------
 
-function listJs(dir, base = dir) {
+function listJs(dir, prefix = 'server/', base = dir) {
   const files = [];
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     if (entry.name === 'node_modules') continue;
     const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) files.push(...listJs(full, base));
-    else if (entry.isFile() && entry.name.endsWith('.js')) {
-      files.push({ name: 'server/' + path.relative(base, full).split(path.sep).join('/'), source: fs.readFileSync(full, 'utf8') });
+    if (entry.isDirectory()) files.push(...listJs(full, prefix, base));
+    else if (entry.isFile() && /\.(?:c|m)?js$/.test(entry.name)) {
+      files.push({ name: prefix + path.relative(base, full).split(path.sep).join('/'), source: fs.readFileSync(full, 'utf8') });
     }
   }
   return files;
@@ -451,6 +669,23 @@ test('server/ code never writes to disk, stores data, or logs request/answer dat
     [],
     'privacy scan found violations:\n' + violations.map((v) => `  ${v.file}:${v.line} [${v.rule}] ${v.snippet}`).join('\n'),
   );
+});
+
+// Covers whatever is in scripts/ at test time, so a new script is scanned with no change here.
+test('scripts/ code writes, stores and prints nothing beyond the allow-listed report output', () => {
+  const files = listJs(SCRIPTS_DIR, 'scripts/');
+  const names = files.map((f) => f.name);
+  for (const expected of ['scripts/score-file.js', 'scripts/ledger.js', 'scripts/consistency.js', 'scripts/make-pass.js']) {
+    assert.ok(names.includes(expected), `scan did not include ${expected} (found: ${names.join(', ')})`);
+  }
+  const { violations, unused } = scanScripts({ files });
+  assert.deepEqual(
+    violations,
+    [],
+    'privacy scan found violations in scripts/:\n' +
+      violations.map((v) => `  ${v.file}:${v.line} [${v.rule}] ${v.snippet}\n    call: ${v.call}`).join('\n'),
+  );
+  assert.deepEqual(unused, [], 'stale scripts allow-list entries (the call changed or moved; review and update):\n' + JSON.stringify(unused, null, 2));
 });
 
 // ---------------------------------------------------------------------------------------------

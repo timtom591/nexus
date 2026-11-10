@@ -43,7 +43,7 @@ function parseBaseUrl(raw) {
   try {
     url = new URL(String(raw));
   } catch {
-    throw new Error('Base URL is not a valid URL, for example https://your-site.onrender.com');
+    throw new Error('Base URL is not a valid URL. Give your site\'s full address, starting with https and the host name.');
   }
   if (url.protocol !== 'https:' && url.protocol !== 'http:') {
     throw new Error('Base URL must start with https://');
@@ -178,7 +178,7 @@ function checkEnv(text) {
 
   const pay = val('PAYMENT_LINK_URL');
   if (!pay) out.push(result('WARN', 'PAYMENT_LINK_URL', 'PAYMENT_LINK_URL is not set, so there is no buy button.'));
-  else if (!pay.startsWith('https://')) out.push(result('FAIL', 'PAYMENT_LINK_URL', 'PAYMENT_LINK_URL must start with https://, otherwise the app ignores it.'));
+  else if (!pay.startsWith('https://')) out.push(result('FAIL', 'PAYMENT_LINK_URL', 'PAYMENT_LINK_URL must be an https address, otherwise the app ignores it.'));
   else out.push(result('PASS', 'PAYMENT_LINK_URL'));
 
   out.push(val('CONTACT_EMAIL')
@@ -198,7 +198,7 @@ function formatReport(results) {
   return lines.join('\n');
 }
 
-const USAGE = 'Usage:\n  node scripts/smoke.js <baseUrl>      e.g. https://your-site.onrender.com\n  node scripts/smoke.js --env <path>   e.g. --env .env';
+const USAGE = 'Usage:\n  node scripts/smoke.js <baseUrl>      (your site\'s https address)\n  node scripts/smoke.js --env <path>   e.g. --env .env';
 
 // Returns { code, output }. Does not touch process state, so tests can call it directly.
 async function run(argv, opts = {}) {
@@ -228,7 +228,8 @@ module.exports = { checkLive, checkEnv, verdict, formatReport, parseBaseUrl, run
 
 if (require.main === module) {
   run(process.argv.slice(2)).then(({ code, output }) => {
-    (code === 2 ? console.error : console.log)(output);
+    if (code === 2) console.error(output);
+    else console.log(output);
     process.exitCode = code;
   });
 }

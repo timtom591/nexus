@@ -2,6 +2,20 @@
 
 Versions are named `v<major>.<minor>`. The minor number goes up for small changes, the major number for big ones such as new features. Each version has its own branch and git tag.
 
+## v2.9: privacy scan covers scripts
+
+Round 2, an item added by the council: the risk officer raised it and both reviewers confirmed it.
+
+**Changed**
+- `test/privacy.test.js` now scans every `.js`, `.cjs` and `.mjs` file under `scripts/` as well as `server/`, found when the tests run, so new scripts are covered automatically.
+- Scripts may print to the terminal, but what they print is checked for transcripts, quotes, ledger rows, keys and pass codes. Disk writes, databases and unknown web addresses fail as they do in `server/`.
+- A new rule for both folders fails on printing any environment value. Checking whether a setting exists is still allowed.
+- Exceptions are exact calls in named files, each with a reason. An exception fails the test if it stops matching, so it can't go stale. There are four: `score-file.js --out` writing the report the operator asked for, `score-file.js` printing that report, a provider-mode line, and fixed advice text in `consistency.js`.
+- `scripts/smoke.js` was flagged for example web addresses in its help and error messages and for printing through `console.error`/`console.log` chosen by a ternary. Its messages were reworded and the print split into two plain calls, so it needs no exception, as the test requires.
+- `docs/legal-notes.md` explains the wider scan and lists the exceptions.
+
+**Verified:** 410 tests pass, 1 todo (the founder price decision). The scan catches 26 planted violations and leaves 8 clean cases alone. The real scripts pass.
+
 ## v2.8: deploy-day go/no-go check
 
 Round 2, council item 6, reduced.
