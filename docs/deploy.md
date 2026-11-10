@@ -70,6 +70,8 @@ That prints 5 codes valid for 60 days. Close the terminal afterwards so the secr
 
 ## 8. Test it
 
+Before deploying, run `node scripts/smoke.js --env .env` to check your settings (it prints only names and PASS/FAIL/WARN, never values). After deploying, run `node scripts/smoke.js https://your-site` for a go/no-go check of the live site. It only makes GET requests and never scores an answer, so it costs nothing. Then do the manual steps below.
+
 1. Open `https://your-service.onrender.com/api/health`. You should see `{"ok":true}`.
 2. Open `/api/config`. Check that `contactEmail` is yours, `passes.enabled` is `true`, and the mode is not `mock`.
 3. Open the home page and click "See a sample report". It should show a finished report without using any API credit.

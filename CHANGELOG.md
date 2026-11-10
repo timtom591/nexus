@@ -2,6 +2,27 @@
 
 Versions are named `v<major>.<minor>`. The minor number goes up for small changes, the major number for big ones such as new features. Each version has its own branch and git tag.
 
+## v2.8: deploy-day go/no-go check
+
+Round 2, council item 6, reduced.
+
+**Added: `scripts/smoke.js`**
+- `node scripts/smoke.js <baseUrl>`: GET requests only, and it never calls `/api/score`, so a run costs nothing. It requires `https://` except for localhost. It checks:
+  - `/api/health`;
+  - `/api/config` reports real transcription and scoring, not mock;
+  - a contact email is set;
+  - the privacy and terms pages have no placeholder text;
+  - the five security headers the server sets are present;
+  - `/api/stats` answers 404 without a token.
+- `node scripts/smoke.js --env <file>`: offline. Reads the file with the server's own `.env` parser and prints only setting names with PASS, FAIL or WARN, never values. API keys need at least 20 characters, `PASS_SECRET` at least 32 and `STATS_TOKEN` at least 16, `PAYMENT_LINK_URL` must use `https://`, and `CONTACT_EMAIL` must be set.
+- Ends with GO or NO-GO (exit 0 or 1; 2 for bad arguments) and always says it is not a legal or security sign-off. `docs/deploy.md` section 8 gives the before and after commands.
+
+**Note:** the contact placeholder on the legal pages is filled in by the browser (`legal.js`), so the live check judges the contact email from `/api/config` instead.
+
+**Verified:** 9 new tests in `test/smoke.test.js`. Against a real demo server it reports NO-GO, failing real mode and contact email and passing the rest. A plain `http://` remote URL is refused. With a test `.env`, the planted secret values did not appear in the output.
+
+**Still unverified:** a real host.
+
 ## v2.7: clear errors from the AI providers
 
 Round 2, council item 1, reduced.
