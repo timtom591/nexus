@@ -60,7 +60,7 @@ Read this first if you are picking the project up in a new session.
 
 - Four build rounds ran on 10 Nov, and the loop stopped itself after round 4. Nothing else is worth building until real evidence arrives. More features now would be the scope creep the council warned about.
 - When the real-key variance run is done: if a part moves by more than 1 point on the same answer, widen `SIMILAR_MAX_DIFF` in `public/compare.js`; if the total moves by more than 6, tighten the prompt before showing testers.
-- Open questions only a real run answers: do real transcripts show long pauses (round 4), and can the free limit be bypassed on Render (`docs/deploy.md` section 8, step 6)?
+- Open questions only a real run answers: do real transcripts show long pauses (round 4), and is one proxy hop right for Render (`TRUST_PROXY_HOPS`, checked by `docs/deploy.md` section 8, step 6)?
 - When the first real recordings exist, fix whatever they show. Fluency is the likeliest problem, because Whisper may drop fillers.
 - Deferred ideas waiting on evidence: the fairness harness (needs real audio) and the shareable answer card (needs proven demand). See `docs/idea-log.md`.
 - When the 7 Dec result is in: if the kill rule is met, plan v3.0 from what paying users asked for. If not, stop building.

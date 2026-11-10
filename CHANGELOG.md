@@ -2,6 +2,19 @@
 
 Versions are named `v<major>.<minor>`. The minor number goes up for small changes, the major number for big ones such as new features. Each version has its own branch and git tag.
 
+## v2.17: client address taken from the proxy, not the visitor
+
+Round 4 had flagged this as a probable bypass; it is now fixed in code, because the fix doesn't depend on how Render behaves.
+
+**The bug:** with `TRUST_PROXY=1` (set in the Dockerfile and `render.yaml`), the free limit was keyed on the first address in `X-Forwarded-For`. Proxies add the address they saw to the end, so the first entry is whatever the visitor sends. A new made-up value on each request gave unlimited free scoring, until the global daily cap, after which every real visitor saw "busy today".
+
+**Changed**
+- `pickClientIp` in `server/index.js` takes the entry `TRUST_PROXY_HOPS` places from the right (default 1, the address the host's proxy added). With too few entries or a bad setting it falls back to the connection's own address. The header is capped at 2,000 characters and 50 entries.
+- If the hop count is wrong for the host, many visitors share one limit. That fails strict and visibly, never open. Set `TRUST_PROXY_HOPS=2` if a CDN sits in front of the host.
+- `.env.example` and `docs/deploy.md` (the settings table, and section 8 step 6, which is now a check that the limit holds) are updated.
+
+**Verified:** unit tests for spoofed leftmost entries, one and two hops, too few entries, proxy trust off, and oversized headers, plus a server test. One existing header test that assumed the old behaviour was rewritten. Run by hand against a live server with a limit of 1: two requests with different made-up leftmost addresses gave 200, then 429. 432 tests pass, 1 todo.
+
 ## v2.16: handoff notes up to date
 
 Documentation only. `docs/HANDOFF.md` now covers v2.5 to v2.15, the build loop, the test count, and the open questions only a real run can answer.

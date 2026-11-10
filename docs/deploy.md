@@ -54,7 +54,7 @@ Other Docker hosts: point them at the `Dockerfile`, set the same env vars, set t
 | `CONTACT_EMAIL` | Shown on the privacy and terms pages. Use an address you read. |
 | `FREE_DAILY_LIMIT` | Free scored answers per visitor per day. Defaults to 1 when real keys are set. |
 | `GLOBAL_DAILY_LIMIT` | Total free answers across everyone per day. Defaults to 200. Your main cost brake. |
-| `TRUST_PROXY` | Already `1` in `render.yaml` and the Dockerfile. Makes the free limit use the real visitor address, not the host's. |
+| `TRUST_PROXY` | Already `1` in `render.yaml` and the Dockerfile. Makes the free limit use the real visitor address, not the host's. The server takes the address the host's proxy added at the right-hand end of `X-Forwarded-For`, so a visitor cannot pick their own. `TRUST_PROXY_HOPS` (default `1`) is how many proxies add to that header: set it to `2` if a CDN such as Cloudflare sits in front of the host. |
 
 Optional: `STATS_TOKEN` (turns on the owner-only `/api/stats` counter; see `docs/demand-ledger.md`), `PRICE_LABEL`, `PASS_DAILY_LIMIT`, `ANTHROPIC_MODEL`, `MAX_AUDIO_BYTES`, `MIN_AUDIO_SEC`, `MAX_AUDIO_SEC`. See `.env.example`.
 
@@ -77,7 +77,7 @@ Before deploying, run `node scripts/smoke.js --env .env` to check your settings 
 3. Open the home page and click "See a sample report". It should show a finished report without using any API credit.
 4. Record one real answer on your phone and one on your computer. Check the microphone works.
 5. Enter one pass code in the app. It should show an expiry date. Try a made-up code and check it is refused.
-6. **Check the free limit can't be dodged.** The server trusts the visitor address the host passes on, and nobody has yet checked how Render builds it. After your one free answer on the live site, record a second one: it should be refused. Then ask a Claude session to help you send a test request with a made-up `X-Forwarded-For` header. If that request is not refused, anyone can get unlimited free answers until the global daily cap, so set `FREE_DAILY_LIMIT=0` (pass holders only) and get it fixed before sharing the link.
+6. **Check the free limit can't be dodged.** The server uses the visitor address the host's proxy adds to the right-hand end of the `X-Forwarded-For` header, and ignores anything the visitor put there themselves. Check this on the live site. After your one free answer, record a second one: it should be refused. Then ask a Claude session to help you send two test scoring requests, each with a different made-up `X-Forwarded-For` value (for example `198.51.100.1` and then `198.51.100.2`). Both must be counted against your same limit: once your free answer is used, the second one must be refused too. If a request with a made-up value is accepted, anyone can get unlimited free answers until the global daily cap, so set `FREE_DAILY_LIMIT=0` (pass holders only) and get it fixed before sharing the link. If instead every visitor is refused after the first answer of the day across everyone, `TRUST_PROXY_HOPS` is probably too high or too low for the host; it should be `1` on Render alone and `2` with a CDN such as Cloudflare in front.
 
 ## 9. Rolling back
 

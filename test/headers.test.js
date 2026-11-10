@@ -111,14 +111,14 @@ test('X-Forwarded-For is ignored by default: different forwarded IPs count as on
   assert.equal(second.status, 429);
 });
 
-test('X-Forwarded-For is honoured with TRUST_PROXY=1: forwarded IPs count separately', async () => {
+test('X-Forwarded-For is honoured with TRUST_PROXY=1: the rightmost (proxy-appended) IP is the key', async () => {
   process.env.TRUST_PROXY = '1';
-  const first = await score('203.0.113.1, 10.0.0.1');
+  const first = await score('203.0.113.1');
   assert.equal(first.status, 200);
   const second = await score('203.0.113.2');
-  assert.equal(second.status, 200);
-  const again = await score('203.0.113.1');
-  assert.equal(again.status, 429);
+  assert.equal(second.status, 200, 'a different real visitor has their own limit');
+  const again = await score('198.51.100.9, 203.0.113.1');
+  assert.equal(again.status, 429, 'a made-up leftmost entry does not dodge the limit');
 });
 
 test('the real public/ pages have no inline script, style, style attribute or on* handler', () => {

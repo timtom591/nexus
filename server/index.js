@@ -107,16 +107,56 @@ const BASE_HEADERS = {
   'Content-Security-Policy': CSP,
 };
 
-// Client IP for the free limit. X-Forwarded-For is only trusted when TRUST_PROXY=1 (it can be
-// spoofed otherwise). Read per call so the setting follows the environment. Held in memory only.
-function clientIp(req) {
-  if (String(process.env.TRUST_PROXY || '').trim() === '1') {
-    const header = req.headers['x-forwarded-for'];
-    const raw = Array.isArray(header) ? header[0] : header;
-    const first = typeof raw === 'string' ? raw.split(',')[0].trim() : '';
-    if (first) return first;
+// Client IP for the free limit. Held in memory only. Settings are read per call so they follow
+// the environment.
+//
+// X-Forwarded-For is only read when TRUST_PROXY=1 (without a trusted proxy anyone can set it).
+// Each proxy APPENDS the address it saw to the END of the header, so the leftmost entries are
+// whatever the client chose to send and can be changed on every request. So we count from the
+// right: with TRUST_PROXY_HOPS=N (default 1) the client IP is the entry N places from the end,
+// the one our own trusted proxy chain wrote, which the client cannot forge. If the header has
+// fewer than N entries we use the socket address instead (fail closed: a short, spoofed header
+// cannot choose the key). If the hop count is wrong for the host, the failure mode is many
+// visitors sharing one limit (noticeable and strict), never unlimited free use.
+const MAX_XFF_CHARS = 2000;
+const MAX_XFF_ENTRIES = 50;
+const MAX_IP_CHARS = 100;
+
+function trustProxyHops(value) {
+  const text = String(value === undefined || value === null ? '' : value).trim();
+  if (!text) return 1;
+  const n = Number(text);
+  return Number.isInteger(n) && n >= 1 && n <= MAX_XFF_ENTRIES ? n : 1;
+}
+
+function pickClientIp(headerValue, socketAddr, { trustProxy = false, hops = 1 } = {}) {
+  const fallback = typeof socketAddr === 'string' && socketAddr ? socketAddr : 'unknown';
+  if (!trustProxy) return fallback;
+  // Repeated headers are read as one list, in order, as proxies treat them.
+  const raw = Array.isArray(headerValue) ? headerValue.join(',') : headerValue;
+  if (typeof raw !== 'string' || !raw) return fallback;
+  let pieces;
+  if (raw.length > MAX_XFF_CHARS) {
+    // Keep the right-hand end (the trusted part) and drop the first piece, which may be cut.
+    pieces = raw.slice(-MAX_XFF_CHARS).split(',').slice(1);
+  } else {
+    pieces = raw.split(',');
   }
-  return req.socket.remoteAddress || 'unknown';
+  const entries = pieces
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .slice(-MAX_XFF_ENTRIES);
+  const h = Number.isInteger(hops) && hops >= 1 ? hops : 1;
+  if (entries.length < h) return fallback;
+  const ip = entries[entries.length - h];
+  return ip.length <= MAX_IP_CHARS && /^[0-9A-Za-z.:%_[\]-]+$/.test(ip) ? ip : fallback;
+}
+
+function clientIp(req) {
+  return pickClientIp(req.headers['x-forwarded-for'], req.socket.remoteAddress, {
+    trustProxy: String(process.env.TRUST_PROXY || '').trim() === '1',
+    hops: trustProxyHops(process.env.TRUST_PROXY_HOPS),
+  });
 }
 
 function sendJson(res, status, body, extra) {
@@ -612,7 +652,7 @@ function createServer(deps = {}) {
   return server;
 }
 
-module.exports = { createServer, loadEnv, parseEnv, CSP, SERVER_BUDGET_MS };
+module.exports = { createServer, loadEnv, parseEnv, CSP, SERVER_BUDGET_MS, pickClientIp, trustProxyHops };
 
 if (require.main === module) {
   loadEnv();
