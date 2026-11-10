@@ -12,7 +12,10 @@
 
   <header class="site-header">
     <div class="wrap">
-      <p class="brand">Interview practice</p>
+      <p class="brand">
+        <svg class="logo" viewBox="0 0 32 32" width="32" height="32" aria-hidden="true" focusable="false"><rect class="logo-bg" width="32" height="32" rx="9"/><rect class="logo-fg" x="7" y="13" width="3.5" height="6" rx="1.75"/><rect class="logo-fg" x="12.75" y="8" width="3.5" height="16" rx="1.75"/><rect class="logo-fg" x="18.5" y="11" width="3.5" height="10" rx="1.75"/></svg>
+        <span>Interview practice</span>
+      </p>
       <p id="mode-banner" class="banner" hidden>Demo mode: sample transcript and scores</p>
     </div>
   </header>
@@ -133,6 +136,9 @@
 
     <!-- Recording -->
     <section id="view-recording" class="view" aria-labelledby="h-recording" hidden>
+      <div class="rec-visual" aria-hidden="true">
+        <div class="mic-badge"><svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/></svg></div>
+      </div>
       <h1 id="h-recording" tabindex="-1"><span class="rec-dot" aria-hidden="true"></span>Recording</h1>
       <p class="label">Your question</p>
       <p id="rec-question" class="question"></p>

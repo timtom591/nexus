@@ -2,6 +2,25 @@
 
 Versions are named `v<major>.<minor>`. The minor number goes up for small changes, the major number for big ones such as new features. Each version has its own branch and git tag.
 
+## v1.9: visual redesign
+
+What this version is for: make the page look deliberate and trustworthy, and make the report easy to scan. The direction came from a UI design-recommendation tool (Minimalism and Swiss style, teal and amber palette), checked and adjusted against accessibility rules.
+
+**Changed**
+- Teal palette with an amber accent, system fonts only, a logo mark in the header and a microphone icon on the record screen. Every colour, size and radius is a CSS variable in one place.
+- No Google Fonts or other external resource. The tool suggested a Google Fonts pairing, which would break the strict content policy and send visitors' IP addresses to Google, so it was not used.
+- Suggested colours that failed contrast were changed. White on `#0D9488` is only 3.7:1, so buttons use `#0F766E` (5.5:1). The suggested light border `#5EEAD4` is 1.4:1 on white, so form borders use `#5F8A8B` (3.7:1).
+- Dark mode with its own checked palette (deep teal-tinted surfaces, not pure black).
+- Report screen redesigned: large score, meter with a 0/50/100 scale so the score does not rely on colour alone, the two fixes in a dark callout, cards per part, and quote blocks with an accent rule.
+- 86 new automated contrast checks (`test/contrast.test.js`) fail if anyone later picks a colour pair below the accessibility minimum, in either theme.
+
+**Verified in Chrome (demo mode)**
+- Light mode and dark mode, at desktop width and in a true 390 px frame: home screen and sample report look right, with no horizontal scrolling.
+- After the redesign, the whole flow still works: mic off during prep, one request on recording, report with nine quotes and the "not a prediction" label.
+- 245 tests pass.
+
+**Still unverified:** a real phone, keyboard-only use and screen readers, and the 768 and 1024 px widths.
+
 ## v1.8: phone fixes and edge cases
 
 What this version is for: most real users will be on phones, and nothing had been tried at phone size.

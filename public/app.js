@@ -905,21 +905,24 @@
         el('span', { className: 'total-of', text: 'out of 100' })
       ]),
       el('p', { className: 'meter-label', text: 'Practice score, not a prediction', attrs: { id: 'total-label' } }),
-      meter
+      meter,
+      el('p', { className: 'meter-scale', attrs: { 'aria-hidden': 'true' } }, [
+        el('span', { text: '0' }), el('span', { text: '50' }), el('span', { text: '100' })
+      ])
     ]);
     body.appendChild(totalCard);
 
     var fixes = (report.topTwoFixes || []).filter(Boolean);
     if (fixes.length) {
-      var fixCard = el('section', { className: 'card' }, [el('h2', { text: 'Your top two fixes' })]);
-      var ol = el('ol', { className: 'report-list' });
+      var fixCard = el('section', { className: 'card callout' }, [el('h2', { text: 'Your top two fixes' })]);
+      var ol = el('ol', { className: 'fix-list' });
       fixes.forEach(function (f) { ol.appendChild(el('li', { text: f })); });
       fixCard.appendChild(ol);
       body.appendChild(fixCard);
     }
 
     if (Array.isArray(report.notes) && report.notes.length) {
-      var noteCard = el('section', { className: 'card' }, [el('h2', { text: 'Notes' })]);
+      var noteCard = el('section', { className: 'card note-card' }, [el('h2', { text: 'Notes' })]);
       var nl = el('ul', { className: 'report-list' });
       report.notes.forEach(function (n) { nl.appendChild(el('li', { text: n })); });
       noteCard.appendChild(nl);
