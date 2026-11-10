@@ -4,7 +4,7 @@ Do these in order before charging anyone. Tick each box only when it is really d
 
 ## 1. Prove it works
 
-- [ ] The steps in `docs/real-test-checklist.md` are done: three real recordings, quotes real, totals add up, no audio left on disk, and the 5-run score spread is under 8 points.
+- [ ] The steps in `docs/real-test-checklist.md` are done: three real recordings, quotes real, totals add up, no audio left on disk, and the 5-run score spread is 6 points or less.
 - [ ] You can honestly say the report felt fair. If not, fix scoring before anything below.
 
 ## 2. Spend caps and keys

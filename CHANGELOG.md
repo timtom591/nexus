@@ -2,6 +2,21 @@
 
 Versions are named `v<major>.<minor>`. The minor number goes up for small changes, the major number for big ones such as new features. Each version has its own branch and git tag.
 
+## v2.6: wording and numbers check
+
+Round 2, council item 4.
+
+**Added**
+- `test/claims.test.js` fails on prediction or guarantee wording in `public/` pages and `app.js`, the report text (`server/report-markdown.js`, `server/sample-report.js`), `README.md` and `docs/pilot-guide.md`. Only two negated phrases in actual use are allowed ("not a prediction", and the "No guarantees" heading in the terms), and a test fails if an allowlist entry stops being used.
+- It also fails when docs disagree with code: the variance pass mark (`MAX_SPREAD`), the retry coach's "similar" band (`SIMILAR_MAX_DIFF`) and the price (`DEFAULT_PRICE_LABEL`, £15).
+- The scanner is proven on planted strings, including ones split across line breaks.
+
+**Fixed:** `docs/launch-checklist.md` said the 5-run spread should be under 8 points; it is now 6 or less, matching v2.2.
+
+**Founder decision needed:** `docs/pilot-guide.md` asks peers for £5, while the season pass is £15. The agents did not pick one. The conflict is marked at the top of section 5 and shows as a todo named "FOUNDER DECISION: £5 pilot vs £15 pass".
+
+**Verified:** 360 tests pass, 1 todo. A "predict" line planted in the terms page made the test fail, and removing it made it pass again.
+
 ## v2.5: round 2 council, a 7-day page for the founder, Docker build checked
 
 Documentation and checks only; no app code changed.

@@ -60,6 +60,8 @@ Delete the voice note and the report file when you are done.
 
 ## 5. Ask for £5 only after they have seen the report
 
+> **Founder decision needed:** the pilot asks for £5 here, the season pass is £15. Decide which counts as a 'paying user' for the 7 Dec kill rule before sending DMs.
+
 Never ask before. Once they have read it, ask:
 
 > Was that useful? If you would like me to score another answer, or a few more over the next weeks, it is £5. No pressure.
