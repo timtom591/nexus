@@ -88,7 +88,7 @@ Rules, all deterministic, in this order. Start at 15.
 ### `server/providers/llm.js` (Agent C)
 
 `callLLM({ system, user }) -> Promise<string>`
-- With `ANTHROPIC_API_KEY`: POST `https://api.anthropic.com/v1/messages`, headers `x-api-key` and `anthropic-version: 2023-06-01`, model from `ANTHROPIC_MODEL` (default `claude-sonnet-5-5`), `temperature: 0`, `max_tokens: 1500`. Return the concatenated text blocks.
+- With `ANTHROPIC_API_KEY`: POST `https://api.anthropic.com/v1/messages`, headers `x-api-key` and `anthropic-version: 2023-06-01`, model from `ANTHROPIC_MODEL` (default `claude-sonnet-5-5`), `max_tokens: 16000`, `output_config: { effort }` from `ANTHROPIC_EFFORT` (`low|medium|high|xhigh|max`, default `medium`). No `temperature`/`top_p`/`top_k` and no `thinking` field (current models reject them or use adaptive thinking by default), so scores can vary between runs. Timeout 180s. Return the concatenated text blocks.
 - Without the key: a mock returning valid JSON in the shape `rubric.js` expects, quoting a sentence that exists in the mock transcript.
 - Export `mode` as `"anthropic" | "mock"`.
 

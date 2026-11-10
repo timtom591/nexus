@@ -2,6 +2,23 @@
 
 Versions are named `v<major>.<minor>`. The minor number goes up for small changes, the major number for big ones such as new features. Each version has its own branch and git tag.
 
+## v2.11: fix the scoring request for current models
+
+Found by round 3's idea agent and checked against the Claude API reference (cached 3 Nov 2026) before building. It was fixed as a defect, without a council vote, because the founder's first real-key test is the next day.
+
+**The bug:** `server/providers/llm.js` sent `temperature: 0` and `max_tokens: 1500` to the default model, `claude-sonnet-5-5`. That model rejects any non-default temperature with HTTP 400; since API version 2026-10-21, every model does. It also thinks before answering by default, and that thinking counts against `max_tokens`, so 1500 would often end in a cut-off reply. The first real scoring call would almost certainly have failed.
+
+**Changed**
+- No `temperature`, `top_p`, `top_k` or `thinking` is sent; the model's default thinking applies.
+- `max_tokens` is 16000, the recommended ceiling for a request that isn't streamed.
+- `output_config: { effort }` comes from `ANTHROPIC_EFFORT` (low, medium, high, xhigh or max; anything else becomes `medium`). It's documented in `.env.example`.
+- The timeout went from 90 to 180 seconds, to allow for a long reply with thinking.
+- `docs/contract.md` and the code comments no longer assume temperature 0. Scores can vary between runs, which `scripts/consistency.js` measures.
+
+**Verified:** a new test captures the request body and checks there is no sampling setting and no thinking field, that `max_tokens` is 16000 or more, and that effort defaults to `medium`, follows a valid setting and ignores an invalid one. 417 tests pass, 1 todo.
+
+**Still unverified:** a real call. The founder's real-key test is the check.
+
 ## v2.10: accessibility and screen-size check, and fixes
 
 What this version is for: v1.9 listed keyboard-only use, screen readers and the 768 and 1024 px widths as unverified.

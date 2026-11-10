@@ -13,7 +13,7 @@ const { scoreAnswer } = require('../server/scoring/score');
 
 const realFetch = globalThis.fetch;
 const savedEnv = {};
-const ENV_KEYS = ['ANTHROPIC_API_KEY', 'OPENAI_API_KEY'];
+const ENV_KEYS = ['ANTHROPIC_API_KEY', 'OPENAI_API_KEY', 'ANTHROPIC_EFFORT'];
 let calls;
 
 beforeEach(() => {
@@ -97,4 +97,26 @@ test('transcription reply without words -> TRANSCRIPT_NO_WORDS; fluency stays sa
   const f = computeFluency(t, { limitSec: 120 });
   assert.equal(f.score, 0);
   assert.ok(Object.values(f).every((v) => typeof v !== 'number' || Number.isFinite(v)));
+});
+
+test('scoring request body fits current models: no sampling params, no thinking, room for thinking, effort', async () => {
+  const OK = { type: 'message', role: 'assistant', stop_reason: 'end_turn', content: [{ type: 'text', text: '{}' }] };
+  const bodies = [];
+  globalThis.fetch = async (_url, init) => {
+    bodies.push(JSON.parse(init.body));
+    return new Response(JSON.stringify(OK), { status: 200, headers: { 'content-type': 'application/json' } });
+  };
+  delete process.env.ANTHROPIC_EFFORT;
+  await callLLM(PROMPT);
+  process.env.ANTHROPIC_EFFORT = 'high';
+  await callLLM(PROMPT);
+  process.env.ANTHROPIC_EFFORT = 'turbo';
+  await callLLM(PROMPT);
+
+  for (const b of bodies) {
+    for (const k of ['temperature', 'top_p', 'top_k', 'thinking']) assert.ok(!(k in b), `${k} must not be sent`);
+    assert.ok(b.max_tokens >= 16000);
+    assert.ok(!('effort' in b), 'effort belongs in output_config');
+  }
+  assert.deepEqual(bodies.map((b) => b.output_config.effort), ['medium', 'high', 'medium']);
 });

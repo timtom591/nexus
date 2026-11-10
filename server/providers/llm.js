@@ -7,7 +7,19 @@ const { providerError, networkError, httpError } = require('./errors');
 
 const ANTHROPIC_URL = 'https://api.anthropic.com/v1/messages';
 const DEFAULT_MODEL = 'claude-sonnet-5-5';
-const TIMEOUT_MS = 90000;
+// Thinking runs by default on current models and counts against max_tokens, so leave room for it
+// plus the JSON report. 16000 is the recommended ceiling for a non-streaming request.
+const MAX_TOKENS = 16000;
+// A 16000-token reply with thinking can take a few minutes to generate on a non-streaming request,
+// so 90s would abort good replies. 180s covers it while still failing a hung connection.
+const TIMEOUT_MS = 180000;
+const EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max'];
+
+// Effort goes in output_config (not top level). Unknown values fall back to 'medium'.
+function effort() {
+  const v = process.env.ANTHROPIC_EFFORT;
+  return EFFORTS.includes(v) ? v : 'medium';
+}
 
 // ---- mock (offline demo mode) ----
 // Shape follows the contract's Report fields: star, answersQuestion, values, role, topTwoFixes.
@@ -53,8 +65,10 @@ async function callAnthropic({ system, user }) {
       },
       body: JSON.stringify({
         model: process.env.ANTHROPIC_MODEL || DEFAULT_MODEL,
-        temperature: 0,
-        max_tokens: 1500,
+        // No temperature/top_p/top_k: current models reject non-default sampling values with a 400.
+        // No thinking field: the model's default (adaptive) applies; {type:"disabled"} is a 400.
+        max_tokens: MAX_TOKENS,
+        output_config: { effort: effort() },
         system,
         messages: [{ role: 'user', content: user }],
       }),
@@ -73,9 +87,10 @@ async function callAnthropic({ system, user }) {
   // A reply cut off at max_tokens is half a JSON object. Without this check it would fail parsing
   // as BAD_MODEL_OUTPUT, be retried by score.js and fail the same way, hiding the real cause and
   // paying twice. score.js retries only BAD_MODEL_OUTPUT, so MODEL_TRUNCATED and MODEL_REFUSED are
-  // deliberately NOT retried: at temperature 0 with the same prompt and max_tokens, a retry would
-  // almost certainly stop at the same place (or refuse again). The fix for truncation is a larger
-  // max_tokens, not another call. Provider errors (429, 529, 5xx) are not retried either; the
+  // deliberately NOT retried: with the same prompt and max_tokens, a retry would usually stop at
+  // about the same place (or refuse again), and it doubles the spend. The fix for truncation is a
+  // larger max_tokens or lower effort, not another call. Sampling is no longer pinned (no
+  // temperature 0), so scores can vary between runs; scripts/consistency.js measures that. Provider errors (429, 529, 5xx) are not retried either; the
   // person can try again, and we never silently double spend.
   if (data && data.stop_reason === 'max_tokens') {
     throw providerError('Model reply was cut off at the token limit', 'MODEL_TRUNCATED');
