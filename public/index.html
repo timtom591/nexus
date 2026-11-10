@@ -79,7 +79,7 @@
       <form id="setup-form" novalidate>
         <fieldset class="card consent">
           <legend>Before you start</legend>
-          <p>Your microphone is used to record your answer, and it is only switched on when recording starts, not during the countdown. Nothing else is recorded: no camera, no video.</p>
+          <p>Your microphone is used to record your answer, and it is only switched on when you start recording, not during the countdown. Nothing else is recorded: no camera, no video.</p>
           <label class="check">
             <input type="checkbox" id="consent">
             <span>I agree that my audio is transcribed and then deleted. Only the text and scores are kept.</span>
@@ -120,10 +120,10 @@
       <h1 id="h-prep" tabindex="-1">Get ready</h1>
       <p class="label">Your question</p>
       <p id="prep-question" class="question"></p>
-      <p class="timer-label">Recording starts in</p>
+      <p id="prep-label" class="timer-label">Time to prepare</p>
       <p id="prep-timer" class="timer" role="timer" aria-live="off">0:30</p>
       <p class="hint">Take a moment to pick one real example. A clear structure helps: situation, action, result, what you learned.</p>
-      <p class="hint">Your microphone is off until recording starts.</p>
+      <p class="hint">Your microphone is off until you tap the start button. When the countdown ends, tap "Start recording" to begin.</p>
       <p id="prep-status" class="message info" role="status" hidden></p>
       <div class="actions">
         <button type="button" id="btn-skip-prep" class="btn primary">I am ready, start now</button>

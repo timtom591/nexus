@@ -416,6 +416,15 @@ function createServer(deps = {}) {
       );
     }
 
+    // Too long to score (the browser stops at the limit, so this only catches odd or hand-made uploads).
+    // 10 seconds of slack for timing differences. Rejected before scoring, so nothing is counted.
+    if (durationSec > audioLimits.maxAudioSec + 10) {
+      throw new HttpError(
+        400,
+        `That answer was too long to score. Please keep it under ${Math.round(audioLimits.maxAudioSec)} seconds.`,
+      );
+    }
+
     let report;
     try {
       report = await getScoreAnswer()(

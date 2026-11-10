@@ -68,20 +68,71 @@ function mockTranscript() {
 
 // ---- OpenAI Whisper ----
 
+// Container (file extension) for each media type Whisper accepts. The extension must match the
+// real container: iOS Safari records audio/mp4 (AAC), Chrome and Firefox record audio/webm (Opus).
+const EXT_BY_TYPE = {
+  'audio/mp4': 'm4a',
+  'audio/x-m4a': 'm4a',
+  'audio/m4a': 'm4a',
+  'audio/aac': 'm4a',
+  'audio/x-aac': 'm4a',
+  'video/mp4': 'mp4',
+  'audio/webm': 'webm',
+  'video/webm': 'webm',
+  'audio/ogg': 'ogg',
+  'video/ogg': 'ogg',
+  'application/ogg': 'ogg',
+  'audio/mpeg': 'mp3',
+  'audio/mp3': 'mp3',
+  'audio/wav': 'wav',
+  'audio/wave': 'wav',
+  'audio/x-wav': 'wav',
+  'audio/vnd.wave': 'wav',
+};
+
+const TYPE_BY_EXT = {
+  m4a: 'audio/mp4',
+  mp4: 'video/mp4',
+  webm: 'audio/webm',
+  ogg: 'audio/ogg',
+  mp3: 'audio/mpeg',
+  wav: 'audio/wav',
+};
+
+const FALLBACK_EXT = 'webm';
+
+// Maps a media type to a file extension. Parameters such as ";codecs=opus" and letter case are
+// ignored. Unknown, empty or missing types fall back to "webm" (what Chrome and Firefox send).
 function extensionFor(mimeType) {
-  const m = String(mimeType || '').toLowerCase();
-  if (m.includes('webm')) return 'webm';
-  if (m.includes('ogg')) return 'ogg';
-  if (m.includes('mp4') || m.includes('m4a') || m.includes('aac')) return 'mp4';
-  if (m.includes('mpeg') || m.includes('mp3')) return 'mp3';
-  if (m.includes('wav')) return 'wav';
-  return 'webm';
+  const base = String(mimeType || '').split(';')[0].trim().toLowerCase();
+  return EXT_BY_TYPE[base] || FALLBACK_EXT;
+}
+
+function hasKnownType(mimeType) {
+  const base = String(mimeType || '').split(';')[0].trim().toLowerCase();
+  return Object.prototype.hasOwnProperty.call(EXT_BY_TYPE, base);
+}
+
+// Looks at the first bytes of the file. Returns an extension or null if the container is not recognised.
+function sniffExtension(buf) {
+  if (!buf || buf.length < 12) return null;
+  if (buf[0] === 0x1a && buf[1] === 0x45 && buf[2] === 0xdf && buf[3] === 0xa3) return 'webm';
+  if (buf.toString('latin1', 0, 4) === 'OggS') return 'ogg';
+  if (buf.toString('latin1', 4, 8) === 'ftyp') return 'm4a';
+  if (buf.toString('latin1', 0, 4) === 'RIFF' && buf.toString('latin1', 8, 12) === 'WAVE') return 'wav';
+  if (buf.toString('latin1', 0, 3) === 'ID3' || (buf[0] === 0xff && (buf[1] & 0xe0) === 0xe0 && (buf[1] & 0x06) !== 0)) return 'mp3';
+  return null;
 }
 
 async function transcribeOpenAI(audioBuffer, mimeType) {
   const form = new FormData();
-  const type = String(mimeType || 'audio/webm');
-  form.append('file', new Blob([audioBuffer], { type }), `answer.${extensionFor(type)}`);
+  // The real container wins. If the bytes are not recognisable, trust a known media type, else fall back.
+  const sniffed = sniffExtension(audioBuffer);
+  const ext = sniffed || extensionFor(mimeType);
+  const type = !sniffed && hasKnownType(mimeType)
+    ? String(mimeType).split(';')[0].trim().toLowerCase()
+    : TYPE_BY_EXT[ext];
+  form.append('file', new Blob([audioBuffer], { type }), `answer.${ext}`);
   form.append('model', 'whisper-1');
   form.append('response_format', 'verbose_json');
   form.append('timestamp_granularities[]', 'word');
@@ -131,6 +182,8 @@ async function transcribe(audioBuffer, mimeType) {
 
 module.exports = {
   transcribe,
+  extensionFor,
+  sniffExtension,
   mockTranscript,
   MOCK_QUOTES,
   FILLER_PROMPT,

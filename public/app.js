@@ -5,7 +5,12 @@
   var $ = function (id) { return document.getElementById(id); };
 
   var VIEWS = ['loading', 'setup', 'prep', 'recording', 'scoring', 'error', 'report'];
-  var MIME_CANDIDATES = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4'];
+  // Chrome, Edge and Firefox record webm (Opus); iOS Safari records mp4 (AAC). The first supported type wins.
+  var MIME_CANDIDATES = [
+    'audio/webm;codecs=opus', 'audio/webm',
+    'audio/mp4;codecs=mp4a.40.2', 'audio/mp4',
+    'audio/ogg;codecs=opus'
+  ];
   var SCORE_TIMEOUT_MS = 150000;
   var MAX_BASE64_CHARS = 11 * 1024 * 1024;
 
@@ -26,6 +31,8 @@
     mimeType: '',
     micPending: false,  // true while the microphone permission request is open
     startedAt: 0,       // Date.now() when the recorder actually started
+    hiddenStop: false,  // true when we stopped the recorder because the page was hidden
+    wakeLock: null,     // screen wake lock while recording (where supported)
     pendingPayload: null // kept in memory only, so a failed request can be retried without re-recording
   };
   var sampleBusy = false;
@@ -103,12 +110,34 @@
     run.chunks = [];
     run.micPending = false;
     run.startedAt = 0;
+    run.hiddenStop = false;
+    releaseWakeLock();
     stopStream();
   }
 
+  // Keeps the screen awake while recording so the phone does not lock mid-answer.
+  // Best effort only: unsupported or refused requests are ignored.
+  function requestWakeLock() {
+    try {
+      if (navigator.wakeLock && typeof navigator.wakeLock.request === 'function') {
+        navigator.wakeLock.request('screen').then(function (lock) {
+          if (run.recorder) run.wakeLock = lock;
+          else { try { lock.release(); } catch (e) { /* ignore */ } }
+        }, function () { /* not allowed right now */ });
+      }
+    } catch (e) { /* ignore */ }
+  }
+
+  function releaseWakeLock() {
+    var lock = run.wakeLock;
+    run.wakeLock = null;
+    if (lock) { try { lock.release(); } catch (e) { /* ignore */ } }
+  }
+
   // ---------- messages ----------
-  function showError(text, retryLabel, retryFn) {
+  function showError(text, retryLabel, retryFn, title) {
     teardown();
+    $('h-error').textContent = title || 'Something went wrong';
     $('error-text').textContent = text;
     var btn = $('btn-error-retry');
     if (retryFn) {
@@ -458,10 +487,12 @@
     $('prep-status').hidden = true;
     $('prep-status').textContent = '';
     $('btn-skip-prep').disabled = false;
+    $('btn-skip-prep').textContent = 'I am ready, start now';
+    $('prep-label').textContent = 'Time to prepare';
     $('prep-question').textContent = selection.question;
     $('prep-timer').textContent = fmt(prepSec);
     show('prep');
-    announce('Question: ' + selection.question + '. Recording starts in ' + prepSec + ' seconds.');
+    announce('Question: ' + selection.question + '. You have ' + prepSec + ' seconds to prepare. Then tap Start recording.');
 
     var end = Date.now() + prepSec * 1000;
     var lastShown = prepSec;
@@ -471,16 +502,31 @@
       if (left <= 0) {
         clearInterval(run.prepTimer);
         run.prepTimer = null;
-        startRecording(myId);
+        prepFinished(myId);
         return;
       }
       var shown = Math.ceil(left);
       if (shown !== lastShown) {
         lastShown = shown;
         $('prep-timer').textContent = fmt(shown);
-        if (shown === 10 || shown === 5) announce(shown + ' seconds until recording.');
+        if (shown === 10 || shown === 5) announce(shown + ' seconds of preparation left.');
       }
     }, 250);
+  }
+
+  // Prep time is over. The microphone stays off until the person taps the button: phones (iOS Safari
+  // especially) want the microphone request to come from a tap, and a timer callback is not one.
+  function prepFinished(myId) {
+    if (myId !== run.id) return;
+    $('prep-timer').textContent = fmt(0);
+    $('prep-label').textContent = 'Preparation time is over';
+    var btn = $('btn-skip-prep');
+    btn.textContent = 'Start recording';
+    btn.disabled = false;
+    $('prep-status').textContent = 'Tap "Start recording" when you are ready. Your microphone is still off.';
+    $('prep-status').hidden = false;
+    announce('Preparation time is over. Tap Start recording when you are ready.');
+    try { btn.focus(); } catch (e) { /* ignore */ }
   }
 
   // Recording start: this is the only place the microphone is requested.
@@ -546,8 +592,11 @@
       stopStream();
       if (myId !== run.id || run.discard) { run.chunks = []; return; }
       var chunks = run.chunks;
+      var wasHidden = run.hiddenStop || document.hidden;
       run.chunks = [];
       run.recorder = null;
+      run.hiddenStop = false;
+      releaseWakeLock();
 
       // Too-short recordings are stopped here, before anything is uploaded.
       var minSec = config && config.limits ? Number(config.limits.minAudioSec) : 0;
@@ -559,8 +608,20 @@
         return;
       }
 
-      var type = (recorder.mimeType || run.mimeType || (chunks[0] && chunks[0].type) || 'audio/webm');
+      // Prefer what the recorder really produced (iOS Safari: audio/mp4), then what we asked for.
+      var type = (recorder.mimeType || (chunks[0] && chunks[0].type) || run.mimeType || 'audio/webm');
       var blob = new Blob(chunks, { type: type });
+
+      if (wasHidden && blob.size) {
+        // The page was hidden (screen locked, app switched). Keep the answer and let the person decide,
+        // instead of silently scoring it (which uses a practice run) or throwing it away.
+        showError('Recording stopped because the page was hidden or the screen turned off. ' +
+          'We kept what you recorded (about ' + Math.max(1, Math.round(heardSec)) + ' seconds). ' +
+          'You can score it now, or record the answer again.',
+        'Score what I recorded', function () { submitAudio(blob, limitSec, run.id); },
+        'Recording paused');
+        return;
+      }
       submitAudio(blob, limitSec, myId);
     };
 
@@ -579,6 +640,7 @@
 
     var startedAt = Date.now();
     run.startedAt = startedAt;
+    requestWakeLock();
     var lastShown = limitSec;
     run.recTimer = setInterval(function () {
       if (myId !== run.id) return;
@@ -714,7 +776,7 @@
         showError('That recording was too large to send. Please try a shorter answer.', 'Record again', beginSession);
       } else if (r.status === 400) {
         run.pendingPayload = null;
-        showError('We could not use that recording' + (serverMsg ? ': ' + serverMsg : '.') + ' Please record again.', 'Record again', beginSession);
+        showError('We could not use that recording' + (serverMsg ? ': ' + serverMsg.replace(/[.\s]+$/, '') + '.' : '.') + ' Please record again.', 'Record again', beginSession);
       } else if (r.status >= 500) {
         showError('The scoring service had a problem. Your recording is still here, so you can try sending it again.', 'Send again', retry);
       } else {
@@ -956,6 +1018,15 @@
 
     // Release the microphone if the page is closed or navigated away.
     window.addEventListener('pagehide', teardown);
+
+    // Phones lock the screen or switch apps and then pause or kill the microphone. If that happens
+    // mid-recording, stop now so the audio recorded so far is kept (see recorder.onstop).
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden && run.recorder && run.recorder.state === 'recording') {
+        run.hiddenStop = true;
+        stopRecording();
+      }
+    });
 
     loadConfig();
   }

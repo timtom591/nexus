@@ -2,6 +2,26 @@
 
 Versions are named `v<major>.<minor>`. The minor number goes up for small changes, the major number for big ones such as new features. Each version has its own branch and git tag.
 
+## v1.8: phone fixes and edge cases
+
+What this version is for: most real users will be on phones, and nothing had been tried at phone size.
+
+**Changed**
+- Upload filename follows the real audio format. iPhone Safari records `audio/mp4`, which is now sent as `.m4a`. The format is checked from the file's first bytes, not just the label. Recorder type list now includes mp4 AAC and ogg Opus.
+- Inputs are at least 44 px tall with 16 px text (iOS zooms into anything smaller), footer links have 44 px tap targets, and the page height uses the phone-friendly `100dvh`.
+- If the page is hidden while recording (a call comes in, the user switches apps), recording stops and the audio is kept. The user sees "Recording paused" with a "Score what I recorded" button. Nothing is sent or counted automatically. A screen wake lock is requested while recording.
+- When the prep countdown runs out, the button becomes "Start recording" and the microphone stays off until it is tapped, which iOS requires.
+- The maximum answer length is now enforced: an answer more than 10 seconds over the limit is rejected with a friendly message and does not count against any limit.
+- A doubled full stop at the end of one error message.
+
+**Verified in Chrome at a true 390 px viewport (the app in a 390 px frame, driven with a synthetic microphone; demo mode)**
+- No horizontal scrolling, nothing overflowing the screen, no inputs under 16 px text, no tiny text. The only elements under 44 px high are the skip link and short field labels.
+- Whole flow works: consent, prep, record, report (score 74, nine quotes, "not a prediction" label).
+- Both countdown paths: tapping "I am ready" starts recording straight away; letting the timer run out relabels the button "Start recording" with the microphone untouched until it is tapped.
+- 159 tests pass.
+
+**Still unverified:** a real iPhone or Android device, what Safari actually records, how the wake lock behaves, a real voice, and real API calls.
+
 ## v1.7: pilot kit for scoring peers by hand
 
 What this version is for: the "score 5 to 30 peers by hand" step of the plan, with no website or hosting needed. A peer sends a typed answer or a voice note; you run one command and paste the result into a DM.
