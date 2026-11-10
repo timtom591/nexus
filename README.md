@@ -1,5 +1,7 @@
 # Nexus
 
+im josh
+
 ## What this is
 
 A practice tool for one-way video interviews, the kind firms use to screen spring-week and graduate applicants. You record an answer, it's turned into text, and you get a report showing where you lose marks. Every mark comes with a quote from your own answer. It's practice feedback, not a prediction of whether you'd pass a real screening.
