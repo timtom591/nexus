@@ -7,7 +7,7 @@ Read this first if you are picking the project up in a new session.
 - Versions v1.0 to v2.3 are built, plus this docs-only v2.4. Each is one commit on `develop`. Nothing has been pushed to `main`.
 - **Tags.** Cloud sessions can't push git tags: the proxy cuts off `git push origin <tag>` and refuses tag creation through the GitHub API. Tags from v2.1 onwards exist only in whichever session made them. To publish them, the user runs `git tag vX.Y <commit>` for each version and `git push origin --tags` from their own computer. `git log --oneline` names every version in its commit subject, so the commits are easy to find.
 - **One session at a time.** On 10 Nov two Claude sessions built on `develop` at once and both made a v2.2; the second one was discarded. Before starting, check `git log origin/develop` for anything newer than you expect, and ask the user if another session might still be running.
-- Everything is verified in demo mode only (no API keys). `npm test` runs the whole suite (350 tests at v2.3). The browser flow has been run in Chromium in demo mode with a fake microphone. Real Whisper, real Anthropic scoring, a real phone and the Docker build have never been run.
+- Everything is verified in demo mode only (no API keys). `npm test` runs the whole suite (350 tests at v2.3). The browser flow has been run in Chromium in demo mode with a fake microphone. Real Whisper, real Anthropic scoring and a real phone have never been run. The Docker image was built and run locally in v2.5.
 - The only thing that matters for the business is the 7 Dec 2026 kill rule: about 20 paying users or about 100 repeat users. Track it in `docs/demand-ledger.md`.
 
 ## What exists

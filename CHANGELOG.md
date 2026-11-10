@@ -2,6 +2,16 @@
 
 Versions are named `v<major>.<minor>`. The minor number goes up for small changes, the major number for big ones such as new features. Each version has its own branch and git tag.
 
+## v2.5: round 2 council, a 7-day page for the founder, Docker build checked
+
+Documentation and checks only; no app code changed.
+
+- **Round 2 of the build loop** is recorded in `docs/idea-log.md`. An idea agent proposed six candidates, three advisors judged them separately, two anonymous reviewers ranked the advice and checked its claims against the repo, and the manager decided. Approved: a wording and numbers check, a reduced provider check, a reduced deploy smoke check, and extending the privacy scan to `scripts/`. Rejected: the daily spend brake. Deferred: the pilot batch scorer and pass revocation.
+- **`docs/next-7-days.md`** sets out the founder's steps in order with times and costs: decide £5 vs £15, run the real-key test, send the DMs, score the replies, deploy by about 17 Nov, then Gate 1 on 16 Nov. It refers to `scripts/smoke.js`, which arrives later in this round.
+- **Docker build verified for the first time.** `docker build` succeeds. The container runs as the `node` user (uid 1000), the health check reports healthy, `/api/health` and the home page answer, and the image holds only `data/`, `package.json`, `public/` and `server/`, with no `.env`.
+
+**Still unverified:** the image on a real host.
+
 ## v2.4: handoff notes up to date
 
 Documentation only. `docs/HANDOFF.md` still described v1.6. It now covers v1.0 to v2.3 with a table of what exists and where, the rule of one session at a time (two sessions both built a v2.2 on 10 Nov), and the fact that cloud sessions cannot push git tags, so tags from v2.1 onwards must be published from the user's computer. The README work log is updated. No code changed; 350 tests pass.

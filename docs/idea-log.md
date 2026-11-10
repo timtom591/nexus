@@ -16,3 +16,27 @@ Council verdict: build the pilot tracker, a cut-down privacy check, and a reduce
 | 2 | Rehearsal sheet | Rejected | Generic content, no evidence it helps, clutters the prep screen. |
 
 Carried forward to the next round: how to count repeat users without storing anything about people (an anonymous in-memory counter, no identifiers), and measuring score variance with a real key. The counter shipped in v2.3 and the variance kit in v2.2; the real-key variance run is still to do.
+
+## Round 2 (10 Nov 2026)
+
+Run the way [llm-council](https://github.com/karpathy/llm-council) works, with Claude subagents in place of separate models:
+1. An idea agent proposed six candidates.
+2. Three advisors (a contrarian, an executor and a risk and privacy officer) judged them separately.
+3. Two reviewers ranked the anonymised advice and checked its claims against the repo. Both ranked the executor first, then the contrarian, then the risk officer. The risk officer was the most careful, but got one fact wrong: the privacy page already covers pass-code records.
+4. The manager decided as chairman.
+
+Council verdict: build almost nothing, and only what makes the founder's real-key test and deploy day quicker or safer. The real bottleneck is founder actions: keys, the real test, the DMs and the deploy.
+
+| # | Idea | Verdict | Reason |
+|---|---|---|---|
+| 4 | Wording and numbers check | Approved | All five agreed. Catches prediction claims and docs that disagree with the code. The £5 pilot vs £15 pass clash is flagged for the founder, not decided by an agent. |
+| 1 | Provider contract tests | Approved, reduced | Only the cut-off-reply and refusal check plus clear error codes. The big set of fake responses was cut, because a real-key run answers it with real behaviour. |
+| 6 | Deploy smoke check | Approved, reduced | One go/no-go command for deploy day. Checks setting lengths only, never prints values, and says it is not a legal or security sign-off. |
+| new | Privacy scan covers `scripts/` | Approved | Raised by the risk officer and confirmed by both reviewers. Scripts handle peers' answers and were not scanned. |
+| 2 | Daily spend brake | Rejected | The 200-a-day global cap plus hard spend caps on the provider keys already bound the cost. Adds a new way to turn away the first buyer. |
+| 3 | Pilot batch scorer | Deferred | `score-file.js` is enough until more than about 5 recordings a week come back. It would also write peers' answers to disk. |
+| 5 | Pass revocation and issue log | Deferred | No passes sold. Refunds are handled by hand in Stripe until the first one is needed. |
+
+Also written for the founder, not built: `docs/next-7-days.md`, the ordered steps from the price decision to Gate 1 on 16 Nov.
+
+Blind spots raised for the founder, which only they can close: the provider data-processing and retention terms, naming the host on the privacy page, the ICO fee, any measurement of bias, and a deploy date (about 17 Nov) after which 20 payments by 7 Dec is unlikely.
