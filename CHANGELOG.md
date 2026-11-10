@@ -2,6 +2,10 @@
 
 Versions are named `v<major>.<minor>`. The minor number goes up for small changes, the major number for big ones such as new features. Each version has its own branch and git tag.
 
+## v1.5: workflow rule
+
+Documentation only. `CLAUDE.md`, `AGENTS.md` and `docs/HANDOFF.md` now say that every version must be pushed straight away: the release branch, the tag, and a fast-forward of `develop`. Before this, `develop` was left on the first empty commit while the work sat on release branches. No code changed.
+
 ## v1.4: README overview
 
 Documentation only. The README now opens with a plain-language overview: what the tool is, how it was built, what exists, what is honestly untested, and what comes next. No code changed; the 137 tests are unaffected.

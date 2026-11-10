@@ -10,7 +10,7 @@ Read this first if you are picking the project up in a new session.
 
 ## Rules
 
-1. One branch (`release/vX.Y`) and one tag per version. Never push to `main`.
+1. One branch (`release/vX.Y`) and one tag per version. Never push to `main`. Push every version as soon as it is done: the release branch, the tag, and a fast-forward of `develop` (plain push, never forced).
 2. Plan only up to v1.3. v2.0 waits for the 7 Dec result.
 3. Ask the user before anything that spends money, deploys publicly, or contacts other people.
 4. Subagents write code on files they own; the manager verifies by running things, not by trusting the agents' own tests.
