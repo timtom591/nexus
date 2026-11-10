@@ -1,0 +1,436 @@
+'use strict';
+
+const http = require('node:http');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const ROOT = path.resolve(__dirname, '..');
+const PUBLIC_DIR = path.join(ROOT, 'public');
+const DATA_DIR = path.join(ROOT, 'data');
+
+const MAX_BODY_BYTES = 12 * 1024 * 1024;
+const HARD_BODY_CAP = 64 * 1024 * 1024; // beyond this we drop the connection instead of draining
+const DEFAULT_LIMIT_SEC = 120;
+const PREP_SEC = 30;
+const MAX_QUESTION_CHARS = 600;
+const MAX_JD_CHARS = 10000;
+
+const CONTENT_TYPES = {
+  '.html': 'text/html; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.mjs': 'text/javascript; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.webmanifest': 'application/manifest+json; charset=utf-8',
+  '.txt': 'text/plain; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.gif': 'image/gif',
+  '.webp': 'image/webp',
+  '.ico': 'image/x-icon',
+  '.woff': 'font/woff',
+  '.woff2': 'font/woff2',
+};
+
+// ---- .env loader (KEY=VALUE lines, # comments, no dotenv) ----
+
+function parseEnv(text) {
+  const out = {};
+  for (const rawLine of String(text).split(/\r?\n/)) {
+    const line = rawLine.trim();
+    if (!line || line.startsWith('#')) continue;
+    const eq = line.indexOf('=');
+    if (eq < 1) continue;
+    const key = line.slice(0, eq).trim().replace(/^export\s+/, '');
+    if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(key)) continue;
+    let value = line.slice(eq + 1).trim();
+    const quote = value[0];
+    if ((quote === '"' || quote === "'") && value.length > 1 && value.endsWith(quote)) {
+      value = value.slice(1, -1);
+    } else {
+      const hash = value.search(/\s#/);
+      if (hash !== -1) value = value.slice(0, hash).trim();
+    }
+    out[key] = value;
+  }
+  return out;
+}
+
+// Existing environment variables win over .env. Returns true if a file was read.
+function loadEnv(file = path.join(ROOT, '.env')) {
+  let text;
+  try {
+    text = fs.readFileSync(file, 'utf8');
+  } catch {
+    return false;
+  }
+  for (const [k, v] of Object.entries(parseEnv(text))) {
+    if (process.env[k] === undefined) process.env[k] = v;
+  }
+  return true;
+}
+
+// ---- helpers ----
+
+class HttpError extends Error {
+  constructor(status, message) {
+    super(message);
+    this.status = status;
+  }
+}
+
+const BASE_HEADERS = {
+  'X-Content-Type-Options': 'nosniff',
+  'Referrer-Policy': 'no-referrer',
+  'Permissions-Policy': 'microphone=(self), camera=()',
+};
+
+function sendJson(res, status, body, extra) {
+  const payload = JSON.stringify(body);
+  res.writeHead(status, {
+    ...BASE_HEADERS,
+    'Content-Type': 'application/json; charset=utf-8',
+    'Content-Length': Buffer.byteLength(payload),
+    'Cache-Control': 'no-store',
+    ...extra,
+  });
+  res.end(payload);
+}
+
+function sendError(res, status, message, extra) {
+  sendJson(res, status, { error: message }, extra);
+}
+
+// Reads the body up to maxBytes. Over the limit it keeps draining (so the client can finish
+// sending and read the 413) and rejects once the stream ends.
+function readBody(req, maxBytes) {
+  return new Promise((resolve, reject) => {
+    const declared = Number(req.headers['content-length']);
+    if (Number.isFinite(declared) && declared > HARD_BODY_CAP) {
+      req.destroy();
+      reject(new HttpError(413, 'Request too large'));
+      return;
+    }
+    const chunks = [];
+    let size = 0;
+    let tooBig = false;
+    req.on('data', (chunk) => {
+      size += chunk.length;
+      if (size > HARD_BODY_CAP) {
+        req.destroy();
+        reject(new HttpError(413, 'Request too large'));
+        return;
+      }
+      if (size > maxBytes) {
+        tooBig = true;
+        chunks.length = 0;
+        return;
+      }
+      if (!tooBig) chunks.push(chunk);
+    });
+    req.on('end', () => {
+      if (tooBig) reject(new HttpError(413, 'Request too large'));
+      else resolve(Buffer.concat(chunks));
+    });
+    req.on('error', () => reject(new HttpError(400, 'Could not read the request')));
+  });
+}
+
+function isNonEmptyString(v) {
+  return typeof v === 'string' && v.trim().length > 0;
+}
+
+function loadJsonFile(name) {
+  return JSON.parse(fs.readFileSync(path.join(DATA_DIR, name), 'utf8'));
+}
+
+function lazy(factory) {
+  let done = false;
+  let value;
+  return () => {
+    if (!done) {
+      value = factory();
+      done = true;
+    }
+    return value;
+  };
+}
+
+// ---- server ----
+
+// deps (all optional): { transcribe, callLLM, scoreAnswer, questions, companies, limits, publicDir }
+function createServer(deps = {}) {
+  const getTranscribe = lazy(() => deps.transcribe || require('./providers/transcribe').transcribe);
+  const getLLM = lazy(() => deps.callLLM || require('./providers/llm').callLLM);
+  const getScoreAnswer = lazy(() => deps.scoreAnswer || require('./scoring/score').scoreAnswer);
+  const getQuestions = lazy(() => deps.questions || loadJsonFile('questions.json'));
+  const getCompanies = lazy(() => deps.companies || loadJsonFile('companies.json'));
+  const getLimits = lazy(() => deps.limits || require('./limits'));
+  const publicDir = path.resolve(deps.publicDir || PUBLIC_DIR);
+
+  function modes() {
+    const t = deps.transcribe ? 'custom' : require('./providers/transcribe').mode;
+    const l = deps.callLLM ? 'custom' : require('./providers/llm').mode;
+    return { transcribe: t, llm: l };
+  }
+
+  function handleConfig(res) {
+    let questions;
+    let companies;
+    try {
+      questions = getQuestions();
+      companies = getCompanies();
+    } catch {
+      sendError(res, 500, 'Server data is unavailable');
+      return;
+    }
+    sendJson(res, 200, {
+      questions,
+      companies,
+      defaultLimitSec: DEFAULT_LIMIT_SEC,
+      prepSec: PREP_SEC,
+      mode: modes(),
+    });
+  }
+
+  function validateScoreInput(body) {
+    if (!body || typeof body !== 'object' || Array.isArray(body)) {
+      throw new HttpError(400, 'Request body must be a JSON object');
+    }
+    if (!isNonEmptyString(body.question)) throw new HttpError(400, 'Missing question');
+    if (body.question.length > MAX_QUESTION_CHARS) throw new HttpError(400, 'Question is too long');
+    if (!isNonEmptyString(body.audioBase64)) throw new HttpError(400, 'Missing audio');
+    if (!isNonEmptyString(body.mimeType)) throw new HttpError(400, 'Missing mimeType');
+
+    const mimeType = body.mimeType.split(';')[0].trim().toLowerCase();
+    if (!/^(audio|video)\/[a-z0-9.+-]+$/.test(mimeType)) throw new HttpError(400, 'Unsupported audio type');
+
+    let b64 = body.audioBase64.trim();
+    const dataPrefix = /^data:[^,]*;base64,/i.exec(b64);
+    if (dataPrefix) b64 = b64.slice(dataPrefix[0].length);
+    if (!/^[A-Za-z0-9+/]+={0,2}$/.test(b64)) throw new HttpError(400, 'Audio is not valid base64');
+    const audio = Buffer.from(b64, 'base64');
+    if (audio.length === 0) throw new HttpError(400, 'Audio is empty');
+
+    let jobDescription = '';
+    if (body.jobDescription !== undefined && body.jobDescription !== null) {
+      if (typeof body.jobDescription !== 'string') throw new HttpError(400, 'jobDescription must be text');
+      if (body.jobDescription.length > MAX_JD_CHARS) throw new HttpError(400, 'Job description is too long');
+      jobDescription = body.jobDescription.trim();
+    }
+
+    let limitSec = DEFAULT_LIMIT_SEC;
+    if (body.limitSec !== undefined && body.limitSec !== null) {
+      const n = body.limitSec;
+      if (typeof n !== 'number' || !Number.isFinite(n) || n < 10 || n > 600) {
+        throw new HttpError(400, 'limitSec must be a number from 10 to 600');
+      }
+      limitSec = n;
+    }
+
+    let companyId = null;
+    if (body.companyId !== undefined && body.companyId !== null && body.companyId !== '') {
+      if (typeof body.companyId !== 'string') throw new HttpError(400, 'companyId must be text');
+      companyId = body.companyId;
+    }
+
+    return { questionText: body.question.trim(), companyId, jobDescription, audio, mimeType, limitSec };
+  }
+
+  function resolveQuestion(text) {
+    let list = [];
+    try {
+      list = getQuestions();
+    } catch {
+      /* fall through to a free-text question */
+    }
+    const match = Array.isArray(list) ? list.find((q) => q && (q.id === text || q.text === text)) : null;
+    if (match) return match;
+    return { id: 'custom', text, skill: '', kind: 'behavioural' };
+  }
+
+  function resolveCompany(companyId) {
+    if (!companyId) return null;
+    let list;
+    try {
+      list = getCompanies();
+    } catch {
+      throw new HttpError(500, 'Server data is unavailable');
+    }
+    const match = Array.isArray(list) ? list.find((c) => c && c.id === companyId) : null;
+    if (!match) throw new HttpError(400, 'Unknown companyId');
+    return match;
+  }
+
+  async function handleScore(req, res) {
+    const ip = req.socket.remoteAddress || 'unknown';
+    const limits = getLimits();
+
+    const raw = await readBody(req, MAX_BODY_BYTES);
+    let body;
+    try {
+      body = JSON.parse(raw.toString('utf8'));
+    } catch {
+      throw new HttpError(400, 'Request body is not valid JSON');
+    }
+    const input = validateScoreInput(body);
+    const question = resolveQuestion(input.questionText);
+    const company = resolveCompany(input.companyId);
+
+    if (!limits.peek(ip).allowed) {
+      throw new HttpError(429, 'Daily free limit reached. Please come back tomorrow.');
+    }
+
+    let transcript;
+    try {
+      transcript = await getTranscribe()(input.audio, input.mimeType);
+    } catch (err) {
+      console.error(`transcription failed (${(err && (err.code || err.status)) || 'error'})`);
+      throw new HttpError(502, 'Transcription failed. Please try again.');
+    }
+
+    let report;
+    try {
+      report = await getScoreAnswer()(
+        {
+          question,
+          company,
+          jobDescription: input.jobDescription,
+          transcript,
+          limitSec: input.limitSec,
+        },
+        { callLLM: getLLM() },
+      );
+    } catch (err) {
+      console.error(`scoring failed (${(err && (err.code || err.status)) || 'error'})`);
+      throw new HttpError(502, 'Scoring failed. Please try again.');
+    }
+
+    const counted = limits.checkAndCount(ip);
+    sendJson(
+      res,
+      200,
+      {
+        report,
+        transcript: { text: transcript.text, durationSec: transcript.durationSec },
+      },
+      { 'X-Free-Remaining': String(counted.remaining) },
+    );
+  }
+
+  function serveStatic(req, res, pathname) {
+    if (req.method !== 'GET' && req.method !== 'HEAD') {
+      sendError(res, 405, 'Method not allowed', { Allow: 'GET, HEAD' });
+      return;
+    }
+    let decoded;
+    try {
+      decoded = decodeURIComponent(pathname);
+    } catch {
+      sendError(res, 400, 'Bad request path');
+      return;
+    }
+    if (decoded.includes('\0') || decoded.includes('\\')) {
+      sendError(res, 400, 'Bad request path');
+      return;
+    }
+    if (decoded.split('/').includes('..')) {
+      sendError(res, 403, 'Forbidden');
+      return;
+    }
+    if (decoded === '/' || decoded === '') decoded = '/index.html';
+
+    const target = path.resolve(publicDir, '.' + decoded);
+    if (target !== publicDir && !target.startsWith(publicDir + path.sep)) {
+      sendError(res, 403, 'Forbidden');
+      return;
+    }
+
+    fs.stat(target, (statErr, stat) => {
+      if (statErr || !stat.isFile()) {
+        sendError(res, 404, 'Not found');
+        return;
+      }
+      // Resolve symlinks so a link inside public/ cannot point outside it.
+      fs.realpath(target, (rpErr, real) => {
+        if (rpErr) {
+          sendError(res, 404, 'Not found');
+          return;
+        }
+        fs.realpath(publicDir, (rootErr, realRoot) => {
+          if (rootErr || !(real === realRoot || real.startsWith(realRoot + path.sep))) {
+            sendError(res, 403, 'Forbidden');
+            return;
+          }
+          const type = CONTENT_TYPES[path.extname(real).toLowerCase()] || 'application/octet-stream';
+          res.writeHead(200, {
+            ...BASE_HEADERS,
+            'Content-Type': type,
+            'Content-Length': stat.size,
+            'Cache-Control': 'no-cache',
+          });
+          if (req.method === 'HEAD') {
+            res.end();
+            return;
+          }
+          const stream = fs.createReadStream(real);
+          stream.on('error', () => res.destroy());
+          stream.pipe(res);
+        });
+      });
+    });
+  }
+
+  async function route(req, res) {
+    let pathname;
+    try {
+      pathname = new URL(req.url, 'http://localhost').pathname;
+    } catch {
+      sendError(res, 400, 'Bad request');
+      return;
+    }
+    // new URL() normalises dot segments; check the raw path too so traversal is refused outright.
+    const rawPath = String(req.url).split('?')[0];
+
+    if (pathname === '/api/config') {
+      if (req.method !== 'GET') return sendError(res, 405, 'Method not allowed', { Allow: 'GET' });
+      return handleConfig(res);
+    }
+    if (pathname === '/api/score') {
+      if (req.method !== 'POST') return sendError(res, 405, 'Method not allowed', { Allow: 'POST' });
+      return handleScore(req, res);
+    }
+    if (pathname.startsWith('/api/')) return sendError(res, 404, 'Not found');
+    return serveStatic(req, res, rawPath.startsWith('/') ? rawPath : pathname);
+  }
+
+  const server = http.createServer((req, res) => {
+    route(req, res).catch((err) => {
+      if (res.headersSent) {
+        res.destroy();
+        return;
+      }
+      if (err instanceof HttpError) {
+        sendError(res, err.status, err.message);
+        return;
+      }
+      console.error('unexpected server error');
+      sendError(res, 500, 'Something went wrong');
+    });
+  });
+  return server;
+}
+
+module.exports = { createServer, loadEnv, parseEnv };
+
+if (require.main === module) {
+  loadEnv();
+  const port = Number.parseInt(process.env.PORT, 10) || 3000;
+  createServer().listen(port, () => {
+    const t = require('./providers/transcribe').mode;
+    const l = require('./providers/llm').mode;
+    console.log(`Nexus listening on http://localhost:${port} (transcribe: ${t}, llm: ${l})`);
+  });
+}

@@ -1,0 +1,16 @@
+[
+  { "id": "q-teamwork-conflict", "text": "Tell me about a time you disagreed with a teammate. How did you handle it?", "skill": "teamwork and conflict handling", "kind": "behavioural" },
+  { "id": "q-leadership", "text": "Describe a time you took the lead on something without being asked.", "skill": "leadership and initiative", "kind": "behavioural" },
+  { "id": "q-deadline-pressure", "text": "Tell me about a time you had to deliver under a tight deadline.", "skill": "working under pressure", "kind": "behavioural" },
+  { "id": "q-failure", "text": "Describe a time something you worked on did not go to plan. What did you learn?", "skill": "resilience and learning from mistakes", "kind": "behavioural" },
+  { "id": "q-persuasion", "text": "Give an example of a time you persuaded someone to see things your way.", "skill": "communication and influence", "kind": "behavioural" },
+  { "id": "q-analysis", "text": "Tell me about a time you used data or evidence to make a decision.", "skill": "analytical thinking", "kind": "behavioural" },
+  { "id": "q-why-role", "text": "Why are you interested in this role?", "skill": "motivation and role understanding", "kind": "motivation" },
+  { "id": "q-why-firm", "text": "Why do you want to work for this organisation rather than a similar one?", "skill": "motivation and employer research", "kind": "motivation" },
+  { "id": "q-five-years", "text": "Where do you want your career to be in five years, and how does this role help?", "skill": "career motivation and self-awareness", "kind": "motivation" },
+  { "id": "q-strength", "text": "What is your greatest strength, and when have you used it well?", "skill": "self-awareness", "kind": "motivation" },
+  { "id": "q-prioritise", "text": "You have three urgent tasks due on the same day and can only finish two. How do you decide what to do?", "skill": "prioritisation and judgement", "kind": "situational" },
+  { "id": "q-unhappy-client", "text": "A client is unhappy with work your team delivered. What do you do first, and why?", "skill": "client focus and problem solving", "kind": "situational" },
+  { "id": "q-spot-error", "text": "You notice a senior colleague has made an error in a report that is about to be sent out. What do you do?", "skill": "integrity and speaking up", "kind": "situational" },
+  { "id": "q-new-skill", "text": "Tell me about a time you had to learn something new quickly.", "skill": "adaptability and learning agility", "kind": "behavioural" }
+]

@@ -4,7 +4,7 @@ A web app where a candidate practises a one-way video interview (HireVue style) 
 
 ## Versioning
 
-Iterations are named `v<major>.<minor>`. Bump the minor number for small changes and the major number for big ones, such as new features. Each version has its own branch and a git tag. Never push directly to `main`.
+Iterations are named `v<major>.<minor>`. Bump the minor number for small changes and the major number for big ones, such as new features. Each version has its own branch named `release/vX.Y` and a git tag `vX.Y`. Never push directly to `main`. Keep working through the planned versions without waiting for the user, but stop and ask before anything that spends money, deploys publicly, or contacts other people.
 
 ## Agent skills
 

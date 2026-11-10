@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Interview practice</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="wrap">
+      <p class="brand">Interview practice</p>
+      <p id="mode-banner" class="banner" hidden>Demo mode: sample transcript and scores</p>
+    </div>
+  </header>
+
+  <main id="main" class="wrap">
+    <!-- Screen reader announcements for status and timers -->
+    <div id="live" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
+
+    <!-- Loading / config error -->
+    <section id="view-loading" class="view" aria-labelledby="h-loading">
+      <h1 id="h-loading" tabindex="-1">Loading</h1>
+      <p id="loading-text">Getting your questions ready…</p>
+      <p id="loading-error" class="message error" role="alert" hidden></p>
+      <button type="button" id="btn-reload" class="btn" hidden>Try again</button>
+    </section>
+
+    <!-- Setup: consent + question -->
+    <section id="view-setup" class="view" aria-labelledby="h-setup" hidden>
+      <h1 id="h-setup" tabindex="-1">Practise one interview answer</h1>
+      <p class="lead">Answer a question out loud, then see where you lose marks. It is practice feedback only. It cannot tell you whether you will get a job or pass an interview.</p>
+
+      <form id="setup-form" novalidate>
+        <fieldset class="card consent">
+          <legend>Before you start</legend>
+          <p>Your microphone is used to record your answer. Nothing else is recorded: no camera, no video.</p>
+          <label class="check">
+            <input type="checkbox" id="consent">
+            <span>I agree that my audio is transcribed and then deleted. Only the text and scores are kept.</span>
+          </label>
+        </fieldset>
+
+        <div class="card">
+          <div class="field">
+            <label for="question">Question</label>
+            <select id="question" required></select>
+          </div>
+
+          <div class="field">
+            <label for="company">Example company (optional)</label>
+            <select id="company">
+              <option value="">None</option>
+            </select>
+            <p class="hint">These are made-up examples with generic values, not real firms.</p>
+          </div>
+
+          <div class="field">
+            <label for="jd">Job description (optional)</label>
+            <textarea id="jd" rows="6" maxlength="6000" placeholder="Paste the role description here to check role fit."></textarea>
+          </div>
+        </div>
+
+        <p id="setup-error" class="message error" role="alert" hidden></p>
+
+        <div class="actions">
+          <button type="submit" id="btn-start" class="btn primary" disabled>Start</button>
+        </div>
+        <p id="start-hint" class="hint">Tick the box above to enable Start.</p>
+      </form>
+    </section>
+
+    <!-- Prep countdown -->
+    <section id="view-prep" class="view" aria-labelledby="h-prep" hidden>
+      <h1 id="h-prep" tabindex="-1">Get ready</h1>
+      <p class="label">Your question</p>
+      <p id="prep-question" class="question"></p>
+      <p class="timer-label">Recording starts in</p>
+      <p id="prep-timer" class="timer" role="timer" aria-live="off">0:30</p>
+      <p class="hint">Take a moment to pick one real example. A clear structure helps: situation, action, result, what you learned.</p>
+      <div class="actions">
+        <button type="button" id="btn-skip-prep" class="btn primary">I am ready, start now</button>
+        <button type="button" id="btn-cancel-prep" class="btn">Cancel</button>
+      </div>
+    </section>
+
+    <!-- Recording -->
+    <section id="view-recording" class="view" aria-labelledby="h-recording" hidden>
+      <h1 id="h-recording" tabindex="-1"><span class="rec-dot" aria-hidden="true"></span>Recording</h1>
+      <p class="label">Your question</p>
+      <p id="rec-question" class="question"></p>
+      <p class="timer-label">Time left</p>
+      <p id="rec-timer" class="timer" role="timer" aria-live="off">2:00</p>
+      <progress id="rec-progress" class="bar" max="100" value="0" aria-label="Share of recording time used"></progress>
+      <div class="actions">
+        <button type="button" id="btn-stop" class="btn primary">Stop and score</button>
+        <button type="button" id="btn-cancel-rec" class="btn">Cancel and discard</button>
+      </div>
+    </section>
+
+    <!-- Scoring -->
+    <section id="view-scoring" class="view" aria-labelledby="h-scoring" hidden>
+      <h1 id="h-scoring" tabindex="-1">Scoring…</h1>
+      <p>Transcribing your answer and marking it. This can take up to a minute.</p>
+      <div class="spinner" aria-hidden="true"></div>
+    </section>
+
+    <!-- Error -->
+    <section id="view-error" class="view" aria-labelledby="h-error" hidden>
+      <h1 id="h-error" tabindex="-1">Something went wrong</h1>
+      <p id="error-text" class="message error" role="alert"></p>
+      <div class="actions">
+        <button type="button" id="btn-error-retry" class="btn primary">Try again</button>
+        <button type="button" id="btn-error-back" class="btn">Back to start</button>
+      </div>
+    </section>
+
+    <!-- Report -->
+    <section id="view-report" class="view" aria-labelledby="h-report" hidden>
+      <h1 id="h-report" tabindex="-1">Your report</h1>
+      <div id="report-body"></div>
+      <div class="actions">
+        <button type="button" id="btn-again" class="btn primary">Try the same question again</button>
+        <button type="button" id="btn-new" class="btn">Choose a different question</button>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <p>Scores are practice feedback to help you see where you lose marks. They are not a prediction of any interview result.</p>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

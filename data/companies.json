@@ -1,0 +1,17 @@
+[
+  {
+    "id": "example-bank",
+    "name": "Example Bank (example only)",
+    "values": ["Integrity", "Client focus", "Accountability", "Collaboration"]
+  },
+  {
+    "id": "example-consultancy",
+    "name": "Example Consultancy (example only)",
+    "values": ["Curiosity", "Impact", "Teamwork", "Client partnership"]
+  },
+  {
+    "id": "example-law-firm",
+    "name": "Example Law Firm (example only)",
+    "values": ["Precision", "Professional excellence", "Discretion", "Commercial awareness"]
+  }
+]
