@@ -1,6 +1,7 @@
 # Render Blueprint for a single web service.
 # Plan: "free" is fine for a first test (it sleeps when idle). Use "starter" or higher
 # for real users so it stays awake. Check Render's pricing page for current prices.
+# The usage totals behind /api/stats live in memory, so every sleep or restart resets them.
 #
 # IMPORTANT: every variable marked `sync: false` is NOT stored in this file.
 # You must set each one yourself in the Render dashboard (Environment tab)
@@ -25,6 +26,8 @@ services:
       - key: PAYMENT_LINK_URL
         sync: false
       - key: CONTACT_EMAIL
+        sync: false
+      - key: STATS_TOKEN
         sync: false
       - key: FREE_DAILY_LIMIT
         sync: false

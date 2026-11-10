@@ -19,6 +19,8 @@ Set `STATS_TOKEN` on the host (see `.env.example`), then once a week run:
 curl -H "Authorization: Bearer YOUR_STATS_TOKEN" https://YOUR-SITE/api/stats
 ```
 
+**Warning: the free hosting plan sleeps when idle, and every sleep or restart sets the totals back to zero.** On the free plan, read `/api/stats` at least daily, add the figures up yourself, and check the `since` field each time. A plan that stays awake makes the weekly reading enough.
+
 Copy `repeatVisits` into the "Repeat users" column, and add it to last week's figure if the server restarted in between (the `since` field shows when the count started). It is a rough count: it only sees people who scored a second answer in the same visit. People who come back on another day are not linked, on purpose, so the true number is likely higher. Before the site is online, count repeat users by hand from the pilot tracker instead.
 
 ## Questions the first real testers must answer

@@ -2,6 +2,17 @@
 
 Versions are named `v<major>.<minor>`. The minor number goes up for small changes, the major number for big ones such as new features. Each version has its own branch and git tag.
 
+## v2.12: STATS_TOKEN in render.yaml, and a warning about resets
+
+Round 3, council candidate 4 (approved by all three advisors).
+
+**Changed**
+- `render.yaml` lists `STATS_TOKEN` as a `sync: false` prompt, so Render asks for it. Without it, `/api/stats` answers 404 and the repeat-user half of the kill rule can't be read, while the deploy check still passes. Its header now also says the totals reset on every sleep or restart.
+- `docs/demand-ledger.md` warns that on the free plan the service sleeps and each sleep zeroes the totals, so read them daily and add them up. The contrarian advisor raised this.
+- New `test/render.test.js` checks that every setting `scripts/smoke.js --env` looks for is in `render.yaml`, and that secret-like settings there are prompts, never values.
+
+**Verified:** the new test fails when `STATS_TOKEN` is removed from `render.yaml` and passes with it. 419 tests pass, 1 todo.
+
 ## v2.11: fix the scoring request for current models
 
 Found by round 3's idea agent and checked against the Claude API reference (cached 3 Nov 2026) before building. It was fixed as a defect, without a council vote, because the founder's first real-key test is the next day.
