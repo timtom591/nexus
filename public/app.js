@@ -789,18 +789,21 @@
         showError('Your pass code is no longer valid (it may have expired), so it has been removed. ' +
           'You can send this recording again as free practice, or go back to the start and enter a different code.',
         'Send again without a pass', retry);
+      } else if (r.status === 429 && /already have an answer being scored/i.test(serverMsg)) {
+        // Temporary: another answer (e.g. a second tab) is still being scored. Keep the recording.
+        showError(serverMsg + ' Your recording is still here, so you can send it again once that one has finished.', 'Send again', retry);
       } else if (r.status === 429) {
         run.pendingPayload = null;
         var pointer = payUrl()
           ? ' If you want to keep practising, there is a "Get a season pass" button on the start page.'
           : '';
         var limitMsg;
-        if (sentCode) {
+        if (/too many attempts/i.test(serverMsg)) {
+          limitMsg = serverMsg;
+        } else if (sentCode) {
           limitMsg = 'You have used all the answers your pass allows for today. The count resets at midnight UTC, so please come back tomorrow.';
         } else if (/busy/i.test(serverMsg)) {
           limitMsg = serverMsg + pointer;
-        } else if (/already have an answer being scored|too many attempts/i.test(serverMsg)) {
-          limitMsg = serverMsg;
         } else {
           limitMsg = 'You have used all your free practice runs for today. Please come back tomorrow.' + pointer;
         }
@@ -811,6 +814,8 @@
       } else if (r.status === 400) {
         run.pendingPayload = null;
         showError('We could not use that recording' + (serverMsg ? ': ' + serverMsg.replace(/[.\s]+$/, '') + '.' : '.') + ' Please record again.', 'Record again', beginSession);
+      } else if (r.status === 503 && /busy/i.test(serverMsg)) {
+        showError(serverMsg + ' Your recording is still here, so you can send it again.', 'Send again', retry);
       } else if (r.status >= 500) {
         showError('The scoring service had a problem. Your recording is still here, so you can try sending it again.', 'Send again', retry);
       } else {

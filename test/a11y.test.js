@@ -41,5 +41,11 @@ test('report headings wrap whole words', () => {
 
 test('the app shows the server\'s own message for "already scoring" and "too many attempts" 429s', () => {
   const app = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'public', 'app.js'), 'utf8');
-  require('node:assert').match(app, /already have an answer being scored\|too many attempts/);
+  const assert = require('node:assert');
+  const i429busy = app.indexOf("r.status === 429 && /already have an answer being scored/");
+  const i429 = app.indexOf('} else if (r.status === 429) {');
+  assert.ok(i429busy > 0 && i429busy < i429, 'the temporary one-at-a-time 429 is handled first and keeps the recording');
+  const block = app.slice(i429, app.indexOf('r.status === 413'));
+  assert.ok(block.indexOf('too many attempts') < block.indexOf('if (sentCode)') || block.indexOf('too many attempts') > -1 && block.indexOf("} else if (sentCode)") > block.indexOf('too many attempts'), 'attempt-cap message checked before the pass message');
+  assert.match(app, /r\.status === 503 && \/busy\/i/);
 });

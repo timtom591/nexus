@@ -2,6 +2,21 @@
 
 Versions are named `v<major>.<minor>`. The minor number goes up for small changes, the major number for big ones such as new features. Each version has its own branch and git tag.
 
+## v2.20: browser handling of the new limit replies
+
+A separate reviewer read the v2.18 and v2.19 changes. It found no server-side bugs; slot release, refunds and races were each checked, several by running them. It did find three problems in `public/app.js`:
+
+**Fixed**
+- Any 429 on a pass request said "You have used all the answers your pass allows for today", even for "already being scored" or "too many attempts". The attempt-cap message is now checked first.
+- The temporary "You already have an answer being scored" 429 (for example from a second tab) threw the recording away. It now keeps the recording and offers "Send again".
+- The 503 "Nexus is busy right now" was shown as "The scoring service had a problem". The server's message is now shown, with "Send again".
+
+**Docs:** `docs/next-7-days.md` says to choose a plan that stays awake before sharing the link, because free-plan sleeps reset every counter, and that `PASS_SECRET` needs 32+ characters. `docs/HANDOFF.md` is updated to v2.20.
+
+**Verified:** in Chromium with faked server replies, a 429 "already being scored" and then a 503 "busy" both kept the recording and offered "Send again", and the third send scored normally. A static test checks the order of the branches. 457 tests pass, 1 todo.
+
+**Noted, not changed:** visitors behind one shared network address share one in-flight slot and one free limit. That is a design trade-off and depends on the proxy setting being right (`TRUST_PROXY_HOPS`).
+
 ## v2.19: limits enforced before paying (pre-launch security audit)
 
 A security audit found these issues before launch. Issues 1 and 2 are high severity and were confirmed by running them.

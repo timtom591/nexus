@@ -2,12 +2,12 @@
 
 Read this first if you are picking the project up in a new session.
 
-## Where things stand (10 Nov 2026, v2.16)
+## Where things stand (10 Nov 2026, v2.20)
 
-- Versions v1.0 to v2.16 are built. From v2.5 on, work came from a build loop: an idea or audit agent, a council of three advisors plus anonymous reviewers, then builders in parallel worktrees, with the manager checking each result by running it. See `docs/idea-log.md` rounds 2 to 4. Each is one commit on `develop`. Nothing has been pushed to `main`.
+- Versions v1.0 to v2.20 are built. v2.17 to v2.20 came from a pre-launch security audit and a review of its fixes. From v2.5 on, work came from a build loop: an idea or audit agent, a council of three advisors plus anonymous reviewers, then builders in parallel worktrees, with the manager checking each result by running it. See `docs/idea-log.md` rounds 2 to 4. Each is one commit on `develop`. Nothing has been pushed to `main`.
 - **Tags.** Cloud sessions can't push git tags: the proxy cuts off `git push origin <tag>` and refuses tag creation through the GitHub API. Tags from v2.1 onwards exist only in whichever session made them. To publish them, the user runs `git tag vX.Y <commit>` for each version and `git push origin --tags` from their own computer. `git log --oneline` names every version in its commit subject, so the commits are easy to find.
 - **One session at a time.** On 10 Nov two Claude sessions built on `develop` at once and both made a v2.2; the second one was discarded. Before starting, check `git log origin/develop` for anything newer than you expect, and ask the user if another session might still be running.
-- Everything is verified in demo mode only (no API keys). `npm test` runs the whole suite (425 tests and 1 todo at v2.15; the todo is the founder's £5 vs £15 decision). The browser flow has been run in Chromium in demo mode with a fake microphone. Real Whisper, real Anthropic scoring and a real phone have never been run. The Docker image was built and run locally in v2.5.
+- Everything is verified in demo mode only (no API keys). `npm test` runs the whole suite (457 tests and 1 todo at v2.20; the todo is the founder's £5 vs £15 decision). The browser flow has been run in Chromium in demo mode with a fake microphone. Real Whisper, real Anthropic scoring and a real phone have never been run. The Docker image was built and run locally in v2.5.
 - The only thing that matters for the business is the 7 Dec 2026 kill rule: about 20 paying users or about 100 repeat users. Track it in `docs/demand-ledger.md`.
 
 ## What exists
@@ -37,6 +37,10 @@ Read this first if you are picking the project up in a new session.
 | Variance check refuses to score the sample by mistake | `scripts/consistency.js` | v2.13 |
 | Real-key checklist fixes, `.aac` refused | `docs/real-test-checklist.md`, `scripts/score-file.js` | v2.14 |
 | 5-minute server budget, 330 s browser wait | `server/index.js`, `server/scoring/score.js`, `public/app.js` | v2.15 |
+| Client address from the proxy (`TRUST_PROXY_HOPS`) | `server/index.js` `pickClientIp` | v2.17 |
+| Pass revocation (`REVOKED_PASS_IDS`), 32-char minimum secret | `server/pass.js`, `scripts/make-pass.js` | v2.18 |
+| Reserve before paying, attempt caps, in-flight limits, 415/403, HSTS | `server/limits.js`, `server/index.js` | v2.19 |
+| Browser keeps the recording on temporary 429/503 | `public/app.js` | v2.20 |
 
 `docs/idea-log.md` records which ideas were approved, deferred or rejected, and why.
 
