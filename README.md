@@ -8,7 +8,7 @@ A practice tool for one-way video interviews, the kind firms use to screen sprin
 
 1. A panel of five AI "advisors" pressure-tested the business idea. Their verdict was to build a thin version, drop the "sell the dream" angle, and test whether students will pay before building more.
 2. I then acted as the manager of a small team of AI helpers. Each wrote one part of the app, and I checked and tested their work.
-3. It's built in numbered versions, v1.0 to v1.3, each saved to GitHub as its own branch and tag.
+3. It's built in numbered versions, v1.0 to v1.6, each saved to GitHub as one commit on `develop` with its own tag.
 
 ## What exists now
 
@@ -21,7 +21,7 @@ A practice tool for one-way video interviews, the kind firms use to screen sprin
 
 ## What's honest to say about it
 
-It has only been tested in demo mode, with sample answers and no real AI keys. The real transcription, the real scoring and the browser experience haven't been run yet. Nothing is online, and nobody has paid.
+It has only been tested in demo mode, with sample answers and no real AI keys. The real transcription and the real scoring haven't been run yet. The browser flow has been run once in demo mode, with a synthetic microphone standing in for a real one. Nothing is online, and nobody has paid.
 
 ## What's next
 

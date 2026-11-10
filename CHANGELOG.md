@@ -2,6 +2,24 @@
 
 Versions are named `v<major>.<minor>`. The minor number goes up for small changes, the major number for big ones such as new features. Each version has its own branch and git tag.
 
+## v1.6: run in a real browser, simpler git workflow
+
+Documentation only. No code changed; the 137 tests are unaffected.
+
+**Verified in Chrome against the local demo server (a synthetic audio source stood in for the microphone, so the real recorder and upload were exercised)**
+- The page renders: sample-report button, "How scoring works" panel, pass box, consent checkbox and all 14 questions.
+- Start is disabled until consent is ticked.
+- The microphone is requested zero times during the prep countdown and once when recording starts.
+- A full run from recording to report works: score 74, nine quoted marks, the "Practice score, not a prediction" label and the demo-mode banner.
+- The sample report page loads from the real endpoint and shows the "not your answer" banner.
+- The privacy page works under the strict content policy: the contact email is filled in by `legal.js` and the styles load.
+- The pass panel rejects a garbage code ("not recognised") and accepts a real one ("Pass active until December 10, 2026, 40 answers left today"), then offers "Remove code".
+- No content-policy or script errors in the console during any of it. The only console entry was from the browser extension itself.
+
+**Still unverified:** a real microphone and real speech, real Whisper and Anthropic calls, a phone-sized screen, screen readers, and the Docker build.
+
+**Workflow change:** there are no more per-version branches. Each version is one commit on `develop` with a tag, pushed straight away. The six old `release/*` branches were deleted; every version is still reachable from its tag.
+
 ## v1.5: workflow rule
 
 Documentation only. `CLAUDE.md`, `AGENTS.md` and `docs/HANDOFF.md` now say that every version must be pushed straight away: the release branch, the tag, and a fast-forward of `develop`. Before this, `develop` was left on the first empty commit while the work sat on release branches. No code changed.

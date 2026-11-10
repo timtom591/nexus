@@ -4,13 +4,13 @@ Read this first if you are picking the project up in a new session.
 
 ## Where things stand
 
-- Versions v1.0, v1.1 and v1.2 are built. Each has a branch `release/vX.Y` and a tag `vX.Y`. Nothing has been pushed to `main`.
-- Everything is verified in demo mode only (no API keys). `node --test` runs the whole suite. Real Whisper, real Anthropic scoring and the browser flow have never been run.
+- Versions v1.0 to v1.6 are built. Each is one commit on `develop` with a tag `vX.Y`. Nothing has been pushed to `main`.
+- Everything is verified in demo mode only (no API keys). `node --test` runs the whole suite. The browser flow was run once in a real browser in demo mode (see the v1.6 changelog). Real Whisper, real Anthropic scoring, a real microphone and the Docker build have never been run.
 - The only thing that matters for the business is the 7 Dec 2026 kill rule: about 20 paying users or about 100 repeat users. Track it in `docs/demand-ledger.md`.
 
 ## Rules
 
-1. One branch (`release/vX.Y`) and one tag per version. Never push to `main`. Push every version as soon as it is done: the release branch, the tag, and a fast-forward of `develop` (plain push, never forced).
+1. One commit on `develop` and one tag per version, with no per-version branches. Never push to `main`. Push every version as soon as it is done: `develop` and the tag (plain push, never forced).
 2. Plan only up to v1.3. v2.0 waits for the 7 Dec result.
 3. Ask the user before anything that spends money, deploys publicly, or contacts other people.
 4. Subagents write code on files they own; the manager verifies by running things, not by trusting the agents' own tests.

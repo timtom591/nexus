@@ -34,9 +34,9 @@ Copy the output somewhere safe (a password manager). It signs every pass code. I
 
 ## 5. Connect the repo to Render
 
-1. Push the `release/v1.2` branch (or a later release branch) to GitHub. Do not use `main`.
+1. Make sure the version you want is pushed to the `develop` branch on GitHub. Use a tag such as `v1.6` if you want to pin an exact version.
 2. Create a Render account and choose New, then Blueprint (or New, then Web Service, runtime Docker).
-3. Connect your GitHub account and pick the repo. Choose the `release/v1.2` or later branch.
+3. Connect your GitHub account and pick the repo. Choose the `develop` branch.
 4. Render reads `render.yaml` and the `Dockerfile`. It will create one web service called `nexus`.
 5. Open the service's Environment tab and fill in the variables in the next section. Variables marked `sync: false` in `render.yaml` are left blank on purpose so no secret is stored in git.
 6. Save and let it build. The first build takes a few minutes.
