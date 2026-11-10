@@ -2,6 +2,10 @@
 
 Versions are named `v<major>.<minor>`. The minor number goes up for small changes, the major number for big ones such as new features. Each version has its own branch and git tag.
 
+## v1.4: README overview
+
+Documentation only. The README now opens with a plain-language overview: what the tool is, how it was built, what exists, what is honestly untested, and what comes next. No code changed; the 137 tests are unaffected.
+
 ## v1.3: ready to deploy (nothing is deployed)
 
 What this version is for: remove the problems that would only show up once the app is online. It does not put the app online.
