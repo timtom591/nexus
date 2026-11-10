@@ -34,10 +34,32 @@
       <h1 id="h-setup" tabindex="-1">Practise one interview answer</h1>
       <p class="lead">Answer a question out loud, then see where you lose marks. It is practice feedback only. It cannot tell you whether you will get a job or pass an interview.</p>
 
+      <div class="sample-row">
+        <button type="button" id="btn-sample" class="btn">See a sample report</button>
+        <span class="hint">A fixed example, so you can see how marking works before you record anything.</span>
+      </div>
+
+      <details class="card how-scoring" id="how-scoring">
+        <summary>How scoring works</summary>
+        <div class="how-body">
+          <p>Your answer is marked out of 100, in five parts:</p>
+          <ul class="report-list">
+            <li><strong>STAR structure:</strong> 30 points (situation and task, action, result, takeaway)</li>
+            <li><strong>Answers the question:</strong> 25 points</li>
+            <li><strong>Fluency:</strong> 15 points</li>
+            <li><strong>Company values:</strong> 15 points</li>
+            <li><strong>Role fit:</strong> 15 points</li>
+          </ul>
+          <p>Fluency is measured from timing and filler words only. It never judges your accent or pronunciation.</p>
+          <p>Every mark is backed by a quote from your answer, so you can see exactly where it came from. If there is no matching quote, the mark is capped.</p>
+          <p>The score is practice feedback to help you see where you lose marks. It is not a prediction of a real screening result.</p>
+        </div>
+      </details>
+
       <form id="setup-form" novalidate>
         <fieldset class="card consent">
           <legend>Before you start</legend>
-          <p>Your microphone is used to record your answer. Nothing else is recorded: no camera, no video.</p>
+          <p>Your microphone is used to record your answer, and it is only switched on when recording starts, not during the countdown. Nothing else is recorded: no camera, no video.</p>
           <label class="check">
             <input type="checkbox" id="consent">
             <span>I agree that my audio is transcribed and then deleted. Only the text and scores are kept.</span>
@@ -81,6 +103,8 @@
       <p class="timer-label">Recording starts in</p>
       <p id="prep-timer" class="timer" role="timer" aria-live="off">0:30</p>
       <p class="hint">Take a moment to pick one real example. A clear structure helps: situation, action, result, what you learned.</p>
+      <p class="hint">Your microphone is off until recording starts.</p>
+      <p id="prep-status" class="message info" role="status" hidden></p>
       <div class="actions">
         <button type="button" id="btn-skip-prep" class="btn primary">I am ready, start now</button>
         <button type="button" id="btn-cancel-prep" class="btn">Cancel</button>
@@ -121,10 +145,12 @@
     <!-- Report -->
     <section id="view-report" class="view" aria-labelledby="h-report" hidden>
       <h1 id="h-report" tabindex="-1">Your report</h1>
+      <p id="sample-banner" class="banner sample-banner" hidden><strong>Sample report: not your answer.</strong> This is a fixed example to show how marking works.</p>
       <div id="report-body"></div>
       <div class="actions">
         <button type="button" id="btn-again" class="btn primary">Try the same question again</button>
         <button type="button" id="btn-new" class="btn">Choose a different question</button>
+        <button type="button" id="btn-sample-back" class="btn primary" hidden>Back to start</button>
       </div>
     </section>
   </main>

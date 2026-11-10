@@ -27,7 +27,7 @@ function makeServer() {
     transcribe: async (buf, mime) => {
       calls.transcribe.push({ bytes: buf.length, mime });
       if (behaviour.transcribeError) throw behaviour.transcribeError;
-      return TRANSCRIPT;
+      return behaviour.transcript || TRANSCRIPT;
     },
     callLLM: async () => 'unused',
     scoreAnswer: async (input) => {
@@ -104,6 +104,124 @@ test('GET /api/config returns questions, companies, timings and modes', async ()
   assert.equal(cfg.defaultLimitSec, 120);
   assert.equal(cfg.prepSec, 30);
   assert.ok(cfg.mode && 'transcribe' in cfg.mode && 'llm' in cfg.mode);
+  assert.deepEqual(cfg.limits, { maxAudioBytes: 9_000_000, minAudioSec: 10, maxAudioSec: 150 });
+});
+
+test('GET /api/health returns ok', async () => {
+  const res = await fetch(`${base}/api/health`);
+  assert.equal(res.status, 200);
+  assert.deepEqual(await res.json(), { ok: true });
+  assert.equal((await fetch(`${base}/api/health`, { method: 'POST' })).status, 405);
+});
+
+test('GET /api/sample-report returns the fixed sample without calling providers or counting', async () => {
+  const res = await fetch(`${base}/api/sample-report`);
+  assert.equal(res.status, 200);
+  const data = await res.json();
+  assert.equal(data.sample, true);
+  assert.equal(typeof data.report.total, 'number');
+  assert.equal(typeof data.transcript.text, 'string');
+  assert.equal(typeof data.transcript.durationSec, 'number');
+  assert.equal(calls.transcribe.length, 0);
+  assert.equal(calls.score.length, 0);
+  assert.equal(limiter.peek('127.0.0.1').remaining, 3);
+});
+
+test('audio shorter than minAudioSec gives 400 and is not counted', async () => {
+  behaviour.transcript = { text: 'Too short.', durationSec: 4.2, words: [] };
+  const res = await postScore(goodBody());
+  assert.equal(res.status, 400);
+  const { error } = await res.json();
+  assert.match(error, /too short/i);
+  assert.equal(calls.score.length, 0, 'must not reach scoring');
+  assert.equal(limiter.peek('127.0.0.1').remaining, 3, 'must not use an allowance');
+});
+
+test('global daily cap gives a busy-today 429, shared across IPs, counted only on success', async () => {
+  const globalLimiter = createLimiter({ limit: 10, globalLimit: 2 });
+  const srv = createServer({
+    transcribe: async () => TRANSCRIPT,
+    callLLM: async () => 'unused',
+    scoreAnswer: async () => {
+      if (behaviour.scoreError) throw behaviour.scoreError;
+      return REPORT;
+    },
+    questions: QUESTIONS,
+    companies: COMPANIES,
+    limits: globalLimiter,
+    publicDir,
+  });
+  await new Promise((resolve) => srv.listen(0, '127.0.0.1', resolve));
+  const url = `http://127.0.0.1:${srv.address().port}/api/score`;
+  const post = () =>
+    fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(goodBody()) });
+  try {
+    behaviour.scoreError = new Error('model down');
+    assert.equal((await post()).status, 502);
+    assert.equal(globalLimiter.peekGlobal().remaining, 2, 'failures are not counted');
+    behaviour = {};
+    assert.equal((await post()).status, 200);
+    assert.equal((await post()).status, 200);
+    const blocked = await post();
+    assert.equal(blocked.status, 429);
+    assert.match((await blocked.json()).error, /busy today.*tomorrow/i);
+  } finally {
+    await new Promise((resolve) => srv.close(resolve));
+  }
+});
+
+test('global limiter is shared across IPs and resets on a new UTC day', () => {
+  let t = Date.UTC(2026, 0, 1, 23, 59, 0);
+  const l = createLimiter({ limit: 5, globalLimit: 2, now: () => t });
+  assert.equal(l.checkAndCount('1.1.1.1').allowed, true);
+  assert.equal(l.checkAndCount('2.2.2.2').allowed, true);
+  assert.equal(l.peekGlobal().allowed, false);
+  assert.equal(l.checkAndCount('3.3.3.3').allowed, false);
+  t = Date.UTC(2026, 0, 2, 0, 0, 1);
+  assert.equal(l.peekGlobal().remaining, 2);
+  assert.equal(l.checkAndCount('3.3.3.3').allowed, true);
+});
+
+test('GLOBAL_DAILY_LIMIT env var sets the cap, default 200', () => {
+  const saved = process.env.GLOBAL_DAILY_LIMIT;
+  try {
+    delete process.env.GLOBAL_DAILY_LIMIT;
+    assert.equal(createLimiter().peekGlobal().remaining, 200);
+    process.env.GLOBAL_DAILY_LIMIT = '7';
+    assert.equal(createLimiter().peekGlobal().remaining, 7);
+  } finally {
+    if (saved === undefined) delete process.env.GLOBAL_DAILY_LIMIT;
+    else process.env.GLOBAL_DAILY_LIMIT = saved;
+  }
+});
+
+test('Whisper request includes the filler-nudging prompt', async () => {
+  const savedKey = process.env.OPENAI_API_KEY;
+  const savedFetch = global.fetch;
+  let seen;
+  process.env.OPENAI_API_KEY = 'sk-test-not-real';
+  global.fetch = async (url, init) => {
+    seen = { url, init };
+    return {
+      ok: true,
+      json: async () => ({ text: 'Um, hello there', duration: 3, words: [{ word: 'Um', start: 0, end: 0.4 }] }),
+    };
+  };
+  try {
+    const tp = require('../server/providers/transcribe');
+    const t = await tp.transcribe(Buffer.from('x'), 'audio/webm');
+    assert.equal(t.text, 'Um, hello there');
+    assert.ok(seen.init.body instanceof FormData);
+    const prompt = seen.init.body.get('prompt');
+    assert.equal(typeof prompt, 'string');
+    assert.match(prompt, /\bumm?\b/i);
+    assert.match(prompt, /\buh\b/i);
+    assert.equal(seen.init.body.get('model'), 'whisper-1');
+  } finally {
+    global.fetch = savedFetch;
+    if (savedKey === undefined) delete process.env.OPENAI_API_KEY;
+    else process.env.OPENAI_API_KEY = savedKey;
+  }
 });
 
 test('POST /api/score happy path returns report and transcript', async () => {

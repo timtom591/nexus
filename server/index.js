@@ -158,6 +158,20 @@ function lazy(factory) {
   };
 }
 
+// Audio limits exposed to the client via /api/config and enforced in /api/score.
+// Env overrides are optional; bad values fall back to the defaults.
+function readAudioLimits() {
+  const num = (name, fallback) => {
+    const n = Number(process.env[name]);
+    return Number.isFinite(n) && n > 0 ? n : fallback;
+  };
+  return {
+    maxAudioBytes: num('MAX_AUDIO_BYTES', 9_000_000),
+    minAudioSec: num('MIN_AUDIO_SEC', 10),
+    maxAudioSec: num('MAX_AUDIO_SEC', 150),
+  };
+}
+
 // ---- server ----
 
 // deps (all optional): { transcribe, callLLM, scoreAnswer, questions, companies, limits, publicDir }
@@ -192,7 +206,12 @@ function createServer(deps = {}) {
       defaultLimitSec: DEFAULT_LIMIT_SEC,
       prepSec: PREP_SEC,
       mode: modes(),
+      limits: readAudioLimits(),
     });
+  }
+
+  function handleSample(res) {
+    sendJson(res, 200, require('./sample-report').sample);
   }
 
   function validateScoreInput(body) {
@@ -279,8 +298,16 @@ function createServer(deps = {}) {
     const question = resolveQuestion(input.questionText);
     const company = resolveCompany(input.companyId);
 
+    const audioLimits = readAudioLimits();
+    if (input.audio.length > audioLimits.maxAudioBytes) {
+      throw new HttpError(413, 'That recording is too large. Try a shorter answer.');
+    }
+
     if (!limits.peek(ip).allowed) {
       throw new HttpError(429, 'Daily free limit reached. Please come back tomorrow.');
+    }
+    if (typeof limits.peekGlobal === 'function' && !limits.peekGlobal().allowed) {
+      throw new HttpError(429, 'Nexus is busy today and has used up its free capacity. Please try again tomorrow.');
     }
 
     let transcript;
@@ -289,6 +316,15 @@ function createServer(deps = {}) {
     } catch (err) {
       console.error(`transcription failed (${(err && (err.code || err.status)) || 'error'})`);
       throw new HttpError(502, 'Transcription failed. Please try again.');
+    }
+
+    // Too short to judge. Rejected before scoring, so it does not use up any allowance.
+    const durationSec = Number(transcript && transcript.durationSec);
+    if (!Number.isFinite(durationSec) || durationSec < audioLimits.minAudioSec) {
+      throw new HttpError(
+        400,
+        `That recording is too short to score. Please answer for at least ${audioLimits.minAudioSec} seconds.`,
+      );
     }
 
     let report;
@@ -397,6 +433,14 @@ function createServer(deps = {}) {
     if (pathname === '/api/config') {
       if (req.method !== 'GET') return sendError(res, 405, 'Method not allowed', { Allow: 'GET' });
       return handleConfig(res);
+    }
+    if (pathname === '/api/health') {
+      if (req.method !== 'GET') return sendError(res, 405, 'Method not allowed', { Allow: 'GET' });
+      return sendJson(res, 200, { ok: true });
+    }
+    if (pathname === '/api/sample-report') {
+      if (req.method !== 'GET') return sendError(res, 405, 'Method not allowed', { Allow: 'GET' });
+      return handleSample(res);
     }
     if (pathname === '/api/score') {
       if (req.method !== 'POST') return sendError(res, 405, 'Method not allowed', { Allow: 'POST' });

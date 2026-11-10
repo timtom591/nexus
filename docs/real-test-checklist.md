@@ -1,0 +1,59 @@
+# First real run checklist
+
+Do this once, with your own voice, before showing anyone else. It takes about 45 minutes and should cost well under £1.
+
+## 1. Before you start
+
+- [ ] Open your OpenAI account and set a monthly spend cap (for example £5). Turn off auto top-up.
+- [ ] Open your Anthropic account and set a monthly spend cap (for example £5). Turn off auto top-up.
+- [ ] In the project folder, copy `.env.example` to a new file called `.env`.
+- [ ] Paste your OpenAI key after `OPENAI_API_KEY=` and your Anthropic key after `ANTHROPIC_API_KEY=`. No quotes, no spaces.
+- [ ] Never share `.env` or paste it into a chat.
+- [ ] Start the server with `npm start`, then open `http://localhost:3000`.
+- [ ] Check the page does not show the "Demo mode" banner. If it does, a key is missing or mistyped.
+
+## 2. Record three answers
+
+Use three different questions. Say each answer out loud as you would in a real interview, 60 to 120 seconds each.
+
+1. One answer you think is strong.
+2. One answer you know is weak (vague, short, or off topic on purpose).
+3. One answer where you deliberately say "um" about 8 to 10 times and leave one long silence of about 4 seconds.
+
+Write down roughly how many "ums" you said, so you can compare later.
+
+## 3. What to check in each report
+
+- [ ] **Quotes are real.** Pick every quoted sentence in the report and find it in the transcript text. Each one should be there word for word. Note any that are not.
+- [ ] **Totals add up.** Add the four STAR parts, the three "answers the question" parts, fluency, values and role by hand. Does it match the total at the top? Is the total between 0 and 100?
+- [ ] **Fillers look plausible.** Compare the filler count with what you actually said. The speech tool sometimes drops "um" and "uh" when it writes things down, so a count that is a bit low is expected. A count of zero on answer 3 is worth writing down.
+- [ ] **Pauses look plausible.** Answer 3 should show at least one long pause.
+- [ ] **Fair, not arbitrary.** Does the weak answer score clearly lower than the strong one? Would you agree with the two fixes it gives you?
+- [ ] **No audio left behind.** After each run, search your computer for new audio files (`.webm`, `.mp3`, `.wav`, `.m4a`) made in the last hour, including inside the project folder. There should be none.
+- [ ] **Spend.** Check both billing pages. Write down what the three answers cost in total.
+
+## 4. Score spread over 5 runs
+
+Pick one recorded answer and score it five times with `node scripts/consistency.js`. The aim is to see how much the same answer moves around. Copy the totals into this table.
+
+| Run | Total | STAR | Answers the question | Fluency | Values | Role |
+|---|---|---|---|---|---|---|
+| 1 | | | | | | |
+| 2 | | | | | | |
+| 3 | | | | | | |
+| 4 | | | | | | |
+| 5 | | | | | | |
+| **Highest minus lowest** | | | | | | |
+
+Rule of thumb: if the total moves by more than 8 points between runs of the same answer, the score is too wobbly to show to testers. Fluency should be identical every time, because it is worked out by fixed rules, not by the AI. If it changes, something is wrong.
+
+## 5. What to write in docs/demand-ledger.md
+
+Add a line to the notes column for the current week and fill in "Spend so far" with what you actually paid. Include:
+
+- The date of this test and the total spend.
+- Your 5-run spread (highest minus lowest) and whether it felt acceptable.
+- Anything that was wrong: quotes not in the transcript, totals not adding up, fillers missing, audio files left on disk.
+- One sentence: would you pay £15 for this as a student? Why or why not?
+
+Do not count this test as "Tried it" or "Replies". Those columns are for other people only.

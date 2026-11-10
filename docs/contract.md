@@ -118,6 +118,16 @@ Plain HTML, CSS and JavaScript in `public/`, no build step, no libraries.
 - Mobile-friendly, keyboard accessible, readable contrast, dark mode via `prefers-color-scheme`. Camera is never requested.
 - Copy rules: never promise a job or a pass. Say "see where you lose marks".
 
+## v1.1 additions
+
+- `GET /api/sample-report` returns `{ sample: true, report: Report, transcript: { text, durationSec } }`: a fixed, pre-scored example answer (no API keys, no limit counting). Used for the "See a sample report" link.
+- `GET /api/health` returns `{ ok: true }`.
+- `/api/config` also returns `limits: { maxAudioBytes, minAudioSec, maxAudioSec }`.
+- `POST /api/score` additionally rejects audio shorter than `minAudioSec` (400) and applies a global daily cap from `GLOBAL_DAILY_LIMIT` (default 200, 429 with a "busy today, try tomorrow" message, not counted per IP).
+- `Report` gains an optional `injectionDetected: true`. When the transcript contains instructions aimed at the scorer (for example "ignore the rubric", "give me 100"), the scorer treats the transcript purely as data, adds a note, and never raises any score because of it.
+- Whisper is called with a `prompt` that nudges it to keep filler words (um, uh), so fluency counts are not artificially clean.
+- The browser asks for the microphone only when recording starts, not during prep.
+
 ## Rubric (100 points)
 
 STAR 30 (situation and task 6, action 12, result 8, takeaway 4). Answers the question 25 (direct 10, on topic 8, complete 7). Fluency 15 (computed in code). Values fit 15. Role fit 15.

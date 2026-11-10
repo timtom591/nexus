@@ -260,6 +260,33 @@ blockquote {
 
 .cap { margin: 0; color: var(--text-muted); font-size: 0.9rem; }
 
+/* v1.1: sample report and scoring panel */
+.btn[hidden] { display: none; }
+
+.sample-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 16px; }
+.sample-row .hint { margin: 0; flex: 1 1 14rem; }
+
+.how-scoring { padding: 0; }
+.how-scoring summary {
+  cursor: pointer;
+  font-weight: 700;
+  padding: 12px 16px;
+  min-height: 44px;
+  border-radius: 10px;
+}
+.how-scoring .how-body { padding: 0 16px 16px; }
+.how-scoring .how-body p { margin: 8px 0; }
+.how-scoring .report-list { margin-top: 0; }
+
+.sample-banner {
+  margin: 0 0 16px;
+  padding: 10px 12px;
+  border: 2px solid var(--warn-text);
+  font-size: 1rem;
+}
+
+.sample-answer p { margin: 8px 0 0; }
+
 @media (max-width: 400px) {
   h1 { font-size: 1.4rem; }
   .timer { font-size: 2.6rem; }

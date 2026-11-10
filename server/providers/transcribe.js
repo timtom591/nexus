@@ -6,6 +6,10 @@
 const OPENAI_URL = 'https://api.openai.com/v1/audio/transcriptions';
 const TIMEOUT_MS = 90000;
 
+// Whisper tends to clean up disfluencies. A prompt that contains them nudges it to keep them,
+// so the filler count in the fluency score is not artificially clean.
+const FILLER_PROMPT = 'Umm, let me think, uh, so, you know, hmm, okay. Um, well, I mean, yeah.';
+
 // ---- mock transcript (offline demo mode) ----
 
 // Each segment: text, and seconds of silence before it. Segments with a filler start with it.
@@ -81,6 +85,7 @@ async function transcribeOpenAI(audioBuffer, mimeType) {
   form.append('model', 'whisper-1');
   form.append('response_format', 'verbose_json');
   form.append('timestamp_granularities[]', 'word');
+  form.append('prompt', FILLER_PROMPT);
 
   let res;
   try {
@@ -128,6 +133,7 @@ module.exports = {
   transcribe,
   mockTranscript,
   MOCK_QUOTES,
+  FILLER_PROMPT,
 };
 
 Object.defineProperty(module.exports, 'mode', {

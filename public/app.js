@@ -24,8 +24,11 @@
     abort: null,
     abortTimer: null,
     mimeType: '',
+    micPending: false,  // true while the microphone permission request is open
+    startedAt: 0,       // Date.now() when the recorder actually started
     pendingPayload: null // kept in memory only, so a failed request can be retried without re-recording
   };
+  var sampleBusy = false;
 
   function el(tag, opts, children) {
     var node = document.createElement(tag);
@@ -92,6 +95,8 @@
       if (rec.state !== 'inactive') { try { rec.stop(); } catch (e) { /* ignore */ } }
     }
     run.chunks = [];
+    run.micPending = false;
+    run.startedAt = 0;
     stopStream();
   }
 
@@ -222,7 +227,8 @@
     beginSession();
   }
 
-  // Ask for the microphone (audio only), then start the prep countdown.
+  // Starts the prep countdown. The microphone is NOT requested here: it is only
+  // requested when recording starts (see startRecording).
   function beginSession() {
     var problem = supportCheck();
     if (problem) {
@@ -232,40 +238,28 @@
       return;
     }
     teardown();
-    var myId = run.id;
+    startPrep(run.id);
+  }
 
-    $('btn-start').disabled = true;
-    announce('Asking for microphone access.');
-
-    navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
-      if (myId !== run.id) {
-        // Cancelled while the permission prompt was open.
-        stream.getTracks().forEach(function (t) { t.stop(); });
-        return;
-      }
-      $('btn-start').disabled = !$('consent').checked;
-      run.stream = stream;
-      startPrep(myId);
-    }).catch(function (err) {
-      if (myId !== run.id) return;
-      $('btn-start').disabled = !$('consent').checked;
-      var name = err && err.name;
-      var msg;
-      if (name === 'NotAllowedError' || name === 'SecurityError' || name === 'PermissionDeniedError') {
-        msg = 'Microphone access was blocked. Allow the microphone for this site in your browser settings, then try again.';
-      } else if (name === 'NotFoundError' || name === 'DevicesNotFoundError' || name === 'OverconstrainedError') {
-        msg = 'No microphone was found. Plug one in or check your device settings, then try again.';
-      } else if (name === 'NotReadableError' || name === 'TrackStartError') {
-        msg = 'Your microphone is being used by another app. Close it and try again.';
-      } else {
-        msg = 'We could not start the microphone. Please try again.';
-      }
-      showError(msg, 'Try again', beginSession);
-    });
+  function micErrorMessage(err) {
+    var name = err && err.name;
+    if (name === 'NotAllowedError' || name === 'SecurityError' || name === 'PermissionDeniedError') {
+      return 'Microphone access was blocked. Allow the microphone for this site in your browser settings, then try again.';
+    }
+    if (name === 'NotFoundError' || name === 'DevicesNotFoundError' || name === 'OverconstrainedError') {
+      return 'No microphone was found. Plug one in or check your device settings, then try again.';
+    }
+    if (name === 'NotReadableError' || name === 'TrackStartError') {
+      return 'Your microphone is being used by another app. Close it and try again.';
+    }
+    return 'We could not start the microphone. Please try again.';
   }
 
   function startPrep(myId) {
     var prepSec = Number(config.prepSec) > 0 ? Number(config.prepSec) : 30;
+    $('prep-status').hidden = true;
+    $('prep-status').textContent = '';
+    $('btn-skip-prep').disabled = false;
     $('prep-question').textContent = selection.question;
     $('prep-timer').textContent = fmt(prepSec);
     show('prep');
@@ -291,9 +285,42 @@
     }, 250);
   }
 
+  // Recording start: this is the only place the microphone is requested.
   function startRecording(myId) {
-    if (myId !== run.id || !run.stream) return;
+    if (myId !== run.id || run.micPending || run.recorder || run.stream) return;
     if (run.prepTimer) { clearInterval(run.prepTimer); run.prepTimer = null; }
+    run.micPending = true;
+    $('btn-skip-prep').disabled = true;
+    $('prep-status').textContent = 'Starting your microphone. If your browser asks, choose Allow.';
+    $('prep-status').hidden = false;
+    announce('Asking for microphone access.');
+
+    var p;
+    try {
+      p = navigator.mediaDevices.getUserMedia({ audio: true });
+    } catch (e) {
+      run.micPending = false;
+      showError(micErrorMessage(e), 'Try again', beginSession);
+      return;
+    }
+    p.then(function (stream) {
+      if (myId !== run.id) {
+        // Cancelled while the permission prompt was open: release immediately.
+        stream.getTracks().forEach(function (t) { try { t.stop(); } catch (e) { /* ignore */ } });
+        return;
+      }
+      run.micPending = false;
+      run.stream = stream;
+      beginRecorder(myId);
+    }, function (err) {
+      if (myId !== run.id) return;
+      run.micPending = false;
+      showError(micErrorMessage(err), 'Try again', beginSession);
+    });
+  }
+
+  function beginRecorder(myId) {
+    if (myId !== run.id || !run.stream) { stopStream(); return; }
 
     var limitSec = Number(config.defaultLimitSec) > 0 ? Number(config.defaultLimitSec) : 120;
     var mime = pickMimeType();
@@ -323,6 +350,17 @@
       var chunks = run.chunks;
       run.chunks = [];
       run.recorder = null;
+
+      // Too-short recordings are stopped here, before anything is uploaded.
+      var minSec = config && config.limits ? Number(config.limits.minAudioSec) : 0;
+      var heardSec = run.startedAt ? (Date.now() - run.startedAt) / 1000 : 0;
+      if (minSec > 0 && heardSec < minSec) {
+        showError('That recording was too short (about ' + Math.max(1, Math.round(heardSec)) + ' seconds). ' +
+          'Please speak for at least ' + Math.ceil(minSec) + ' seconds so there is enough to score.',
+        'Record again', beginSession);
+        return;
+      }
+
       var type = (recorder.mimeType || run.mimeType || (chunks[0] && chunks[0].type) || 'audio/webm');
       var blob = new Blob(chunks, { type: type });
       submitAudio(blob, limitSec, myId);
@@ -342,6 +380,7 @@
     }
 
     var startedAt = Date.now();
+    run.startedAt = startedAt;
     var lastShown = limitSec;
     run.recTimer = setInterval(function () {
       if (myId !== run.id) return;
@@ -543,9 +582,26 @@
     return card;
   }
 
-  function renderReport(report) {
+  // Switches the report view between "your report" and the fixed sample.
+  function setReportMode(isSample) {
+    $('sample-banner').hidden = !isSample;
+    $('btn-sample-back').hidden = !isSample;
+    $('btn-again').hidden = isSample;
+    $('btn-new').hidden = isSample;
+    $('h-report').textContent = isSample ? 'Sample report' : 'Your report';
+  }
+
+  function renderReport(report, opts) {
+    var isSample = !!(opts && opts.sample);
     var body = $('report-body');
     body.textContent = '';
+    setReportMode(isSample);
+
+    if (isSample && opts.transcript && typeof opts.transcript.text === 'string' && opts.transcript.text) {
+      var ans = el('section', { className: 'card sample-answer' }, [el('h2', { text: 'The sample answer' })]);
+      ans.appendChild(el('p', { text: opts.transcript.text }));
+      body.appendChild(ans);
+    }
 
     if (report.insufficient) {
       var msg = (Array.isArray(report.notes) && report.notes[0]) || 'Not enough to score. Try again with a longer answer.';
@@ -607,7 +663,35 @@
     if (p.role) body.appendChild(partCard('Role fit', p.role.score, p.role.max || 15, [['Evidence for the role', p.role]]));
 
     show('report');
-    announce('Report ready. Practice score ' + total + ' out of 100.');
+    announce((isSample ? 'Sample report, not your answer. ' : 'Report ready. ') + 'Practice score ' + total + ' out of 100.');
+  }
+
+  function showSample() {
+    if (sampleBusy) return;
+    var myId = run.id;
+    sampleBusy = true;
+    $('btn-sample').disabled = true;
+    $('setup-error').hidden = true;
+    announce('Loading the sample report.');
+    fetch('/api/sample-report', { headers: { 'Accept': 'application/json' } })
+      .then(function (res) {
+        if (!res.ok) throw new Error('sample ' + res.status);
+        return res.json();
+      })
+      .then(function (data) {
+        sampleBusy = false;
+        $('btn-sample').disabled = false;
+        if (myId !== run.id) return;
+        if (!data || !data.report || typeof data.report !== 'object') throw new Error('bad sample');
+        renderReport(data.report, { sample: true, transcript: data.transcript });
+      })
+      .catch(function () {
+        sampleBusy = false;
+        $('btn-sample').disabled = false;
+        if (myId !== run.id) return;
+        $('setup-error').textContent = 'We could not load the sample report. Check your connection and try again.';
+        $('setup-error').hidden = false;
+      });
   }
 
   // ---------- wiring ----------
@@ -626,6 +710,8 @@
     });
     $('setup-form').addEventListener('submit', onSetupSubmit);
     $('btn-reload').addEventListener('click', loadConfig);
+    $('btn-sample').addEventListener('click', showSample);
+    $('btn-sample-back').addEventListener('click', goSetup);
 
     $('btn-skip-prep').addEventListener('click', function () { startRecording(run.id); });
     $('btn-cancel-prep').addEventListener('click', goSetup);
