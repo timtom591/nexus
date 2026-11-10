@@ -132,9 +132,19 @@ function describeFailure(stage, err) {
   const code = err && err.code ? String(err.code) : 'ERROR';
   const status = err && err.status ? ` (HTTP ${err.status})` : '';
   let hint = '';
-  if (err && (err.status === 401 || err.status === 403)) hint = ' Check the API key in .env.';
-  else if (err && err.status === 429) hint = ' The provider is rate limiting or out of credit.';
-  else if (code === 'PROVIDER_TIMEOUT' || code === 'PROVIDER_NETWORK') hint = ' Check your internet and try again.';
+  if (code === 'PROVIDER_AUTH' || (err && (err.status === 401 || err.status === 403))) {
+    hint = ' Check the API key in .env (wrong, expired, or not allowed for this model).';
+  } else if (code === 'PROVIDER_RATE_LIMIT' || (err && err.status === 429)) {
+    hint = ' The provider is rate limiting or out of credit. Wait a minute or check billing.';
+  } else if (code === 'PROVIDER_OVERLOADED') hint = ' The provider is overloaded. Try again in a few minutes.';
+  else if (code === 'PROVIDER_SERVER') hint = ' The provider had a server error. Try again shortly.';
+  else if (code === 'PROVIDER_HTTP') hint = ' The provider rejected the request. Check the model name in .env.';
+  else if (code === 'PROVIDER_TIMEOUT') hint = ' The provider took too long to reply. Try again.';
+  else if (code === 'PROVIDER_NETWORK') hint = ' Could not reach the provider. Check your internet and try again.';
+  else if (code === 'PROVIDER_BAD_RESPONSE') hint = ' The provider sent back something that was not JSON.';
+  else if (code === 'MODEL_TRUNCATED') hint = ' The model reply was cut off at the token limit (max_tokens in server/providers/llm.js). Not retried.';
+  else if (code === 'MODEL_REFUSED') hint = ' The model declined to score this answer. Not retried.';
+  else if (code === 'TRANSCRIPT_NO_WORDS') hint = ' The transcript had no word timestamps, so fluency cannot be measured.';
   else if (code === 'BAD_MODEL_OUTPUT') hint = ' The model gave an unusable answer twice. Try again.';
   return `${stage} failed: ${code}${status}.${hint}`;
 }

@@ -2,6 +2,23 @@
 
 Versions are named `v<major>.<minor>`. The minor number goes up for small changes, the major number for big ones such as new features. Each version has its own branch and git tag.
 
+## v2.7: clear errors from the AI providers
+
+Round 2, council item 1, reduced.
+
+**Changed**
+- `server/providers/errors.js` (new): one place that turns a failure into a code. It reads only the error type from a provider's reply and never copies reply text, prompts or keys into the message.
+- Scoring model: a reply cut off at the token limit raises `MODEL_TRUNCATED`; a refusal raises `MODEL_REFUSED`. Previously a cut-off reply failed JSON parsing, was retried, and failed again: the real cause was hidden and it cost two calls. Neither is retried now, because the same prompt at temperature 0 would stop in the same place. The fix for truncation is a larger token limit.
+- Both providers: `PROVIDER_AUTH` (401/403), `PROVIDER_RATE_LIMIT` (429), `PROVIDER_OVERLOADED` (529), `PROVIDER_SERVER` (5xx), `PROVIDER_HTTP` (other), `PROVIDER_TIMEOUT`, `PROVIDER_NETWORK`, `PROVIDER_BAD_RESPONSE`. HTTP errors carry the status.
+- Transcription: a reply with text but no word timings raises `TRANSCRIPT_NO_WORDS`, rather than scoring fluency 0 out of 15 as if there were no speech.
+- `scripts/score-file.js` gives a hint for each code. The server's error log lines still print only the code.
+
+**Fixed:** the v2.6 work-log line in the README quoted the banned words, which made the new wording check fail. That line now points to the test instead.
+
+**Verified:** 4 new tests in `test/providers.test.js` with a fake network (cut-off reply, refusal, HTTP errors, missing word timings); the cut-off case calls the network exactly once. The privacy scan still passes.
+
+**Still unverified:** the fake reply shapes come from public API docs and are marked in the test to be checked against a real reply on the first real-key run.
+
 ## v2.6: wording and numbers check
 
 Round 2, council item 4.

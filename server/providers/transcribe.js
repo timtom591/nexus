@@ -3,6 +3,8 @@
 // transcribe(audioBuffer, mimeType) -> Transcript
 // Audio stays in memory. Nothing here logs audio, transcripts or keys.
 
+const { providerError, networkError, httpError } = require('./errors');
+
 const OPENAI_URL = 'https://api.openai.com/v1/audio/transcriptions';
 const TIMEOUT_MS = 90000;
 
@@ -147,23 +149,22 @@ async function transcribeOpenAI(audioBuffer, mimeType) {
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
   } catch (err) {
-    const e = new Error('Transcription request failed');
-    e.code = err && err.name === 'TimeoutError' ? 'PROVIDER_TIMEOUT' : 'PROVIDER_NETWORK';
-    throw e;
+    throw networkError('Transcription', err);
   }
-  if (!res.ok) {
-    const e = new Error(`Transcription provider returned ${res.status}`);
-    e.code = 'PROVIDER_HTTP';
-    e.status = res.status;
-    throw e;
-  }
+  if (!res.ok) throw await httpError('Transcription', res);
   let data;
   try {
     data = await res.json();
   } catch {
-    const e = new Error('Transcription provider returned unreadable data');
-    e.code = 'PROVIDER_BAD_RESPONSE';
-    throw e;
+    throw providerError('Transcription provider returned unreadable data', 'PROVIDER_BAD_RESPONSE');
+  }
+  const text = String((data && data.text) || '').trim();
+  // Fluency needs word timestamps. If the reply has text but no `words` array, the word-level
+  // request was not honoured (wrong model or response format). fluency.js would then give 0/15
+  // with "No speech detected", which is wrong and misleading, so fail with a clear code instead.
+  // A reply with no text at all (silence) passes through; scoring then says "not enough to score".
+  if (text && !Array.isArray(data.words)) {
+    throw providerError('Transcription reply had no word timestamps', 'TRANSCRIPT_NO_WORDS');
   }
   const words = Array.isArray(data.words)
     ? data.words
@@ -172,7 +173,7 @@ async function transcribeOpenAI(audioBuffer, mimeType) {
     : [];
   const lastEnd = words.length ? words[words.length - 1].end : 0;
   const durationSec = Number(data.duration) > 0 ? Number(data.duration) : lastEnd;
-  return { text: String(data.text || '').trim(), durationSec, words };
+  return { text, durationSec, words };
 }
 
 async function transcribe(audioBuffer, mimeType) {

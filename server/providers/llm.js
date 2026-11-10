@@ -3,6 +3,8 @@
 // callLLM({ system, user }) -> Promise<string>  (raw model text; scoring parses it)
 // Never logs prompts, responses or keys.
 
+const { providerError, networkError, httpError } = require('./errors');
+
 const ANTHROPIC_URL = 'https://api.anthropic.com/v1/messages';
 const DEFAULT_MODEL = 'claude-sonnet-5-5';
 const TIMEOUT_MS = 90000;
@@ -59,23 +61,27 @@ async function callAnthropic({ system, user }) {
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
   } catch (err) {
-    const e = new Error('Model request failed');
-    e.code = err && err.name === 'TimeoutError' ? 'PROVIDER_TIMEOUT' : 'PROVIDER_NETWORK';
-    throw e;
+    throw networkError('Model', err);
   }
-  if (!res.ok) {
-    const e = new Error(`Model provider returned ${res.status}`);
-    e.code = 'PROVIDER_HTTP';
-    e.status = res.status;
-    throw e;
-  }
+  if (!res.ok) throw await httpError('Model', res);
   let data;
   try {
     data = await res.json();
   } catch {
-    const e = new Error('Model provider returned unreadable data');
-    e.code = 'PROVIDER_BAD_RESPONSE';
-    throw e;
+    throw providerError('Model provider returned unreadable data', 'PROVIDER_BAD_RESPONSE');
+  }
+  // A reply cut off at max_tokens is half a JSON object. Without this check it would fail parsing
+  // as BAD_MODEL_OUTPUT, be retried by score.js and fail the same way, hiding the real cause and
+  // paying twice. score.js retries only BAD_MODEL_OUTPUT, so MODEL_TRUNCATED and MODEL_REFUSED are
+  // deliberately NOT retried: at temperature 0 with the same prompt and max_tokens, a retry would
+  // almost certainly stop at the same place (or refuse again). The fix for truncation is a larger
+  // max_tokens, not another call. Provider errors (429, 529, 5xx) are not retried either; the
+  // person can try again, and we never silently double spend.
+  if (data && data.stop_reason === 'max_tokens') {
+    throw providerError('Model reply was cut off at the token limit', 'MODEL_TRUNCATED');
+  }
+  if (data && data.stop_reason === 'refusal') {
+    throw providerError('Model declined to score this answer', 'MODEL_REFUSED');
   }
   const blocks = Array.isArray(data.content) ? data.content : [];
   return blocks
