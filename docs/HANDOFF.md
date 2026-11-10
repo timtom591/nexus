@@ -2,12 +2,12 @@
 
 Read this first if you are picking the project up in a new session.
 
-## Where things stand (10 Nov 2026, v2.4)
+## Where things stand (10 Nov 2026, v2.16)
 
-- Versions v1.0 to v2.3 are built, plus this docs-only v2.4. Each is one commit on `develop`. Nothing has been pushed to `main`.
+- Versions v1.0 to v2.16 are built. From v2.5 on, work came from a build loop: an idea or audit agent, a council of three advisors plus anonymous reviewers, then builders in parallel worktrees, with the manager checking each result by running it. See `docs/idea-log.md` rounds 2 to 4. Each is one commit on `develop`. Nothing has been pushed to `main`.
 - **Tags.** Cloud sessions can't push git tags: the proxy cuts off `git push origin <tag>` and refuses tag creation through the GitHub API. Tags from v2.1 onwards exist only in whichever session made them. To publish them, the user runs `git tag vX.Y <commit>` for each version and `git push origin --tags` from their own computer. `git log --oneline` names every version in its commit subject, so the commits are easy to find.
 - **One session at a time.** On 10 Nov two Claude sessions built on `develop` at once and both made a v2.2; the second one was discarded. Before starting, check `git log origin/develop` for anything newer than you expect, and ask the user if another session might still be running.
-- Everything is verified in demo mode only (no API keys). `npm test` runs the whole suite (350 tests at v2.3). The browser flow has been run in Chromium in demo mode with a fake microphone. Real Whisper, real Anthropic scoring and a real phone have never been run. The Docker image was built and run locally in v2.5.
+- Everything is verified in demo mode only (no API keys). `npm test` runs the whole suite (425 tests and 1 todo at v2.15; the todo is the founder's £5 vs £15 decision). The browser flow has been run in Chromium in demo mode with a fake microphone. Real Whisper, real Anthropic scoring and a real phone have never been run. The Docker image was built and run locally in v2.5.
 - The only thing that matters for the business is the 7 Dec 2026 kill rule: about 20 paying users or about 100 repeat users. Track it in `docs/demand-ledger.md`.
 
 ## What exists
@@ -26,6 +26,17 @@ Read this first if you are picking the project up in a new session.
 | Retry coach (compare with last attempt) | `public/compare.js` | v2.0 |
 | Variance kit (score one answer N times) | `scripts/consistency.js`, `docs/real-test-checklist.md` step 4 | v2.2 |
 | Anonymous repeat-use counter | `server/usage.js`, `GET /api/stats` with `STATS_TOKEN` | v2.3 |
+| Founder's next 7 days | `docs/next-7-days.md` | v2.5 |
+| Wording and numbers check | `test/claims.test.js` | v2.6 |
+| Clear provider error codes | `server/providers/errors.js` | v2.7 |
+| Deploy-day go/no-go | `scripts/smoke.js` | v2.8 |
+| Privacy scan covers scripts | `test/privacy.test.js` | v2.9 |
+| Accessibility fixes | `public/`, `test/a11y.test.js` | v2.10 |
+| Scoring request fit for current models (no temperature, 16k tokens, effort) | `server/providers/llm.js` | v2.11 |
+| `STATS_TOKEN` in `render.yaml` | `render.yaml`, `test/render.test.js` | v2.12 |
+| Variance check refuses to score the sample by mistake | `scripts/consistency.js` | v2.13 |
+| Real-key checklist fixes, `.aac` refused | `docs/real-test-checklist.md`, `scripts/score-file.js` | v2.14 |
+| 5-minute server budget, 330 s browser wait | `server/index.js`, `server/scoring/score.js`, `public/app.js` | v2.15 |
 
 `docs/idea-log.md` records which ideas were approved, deferred or rejected, and why.
 
@@ -47,8 +58,9 @@ Read this first if you are picking the project up in a new session.
 
 ## Next
 
-- There is nothing else worth building until real evidence arrives. More features now would be the scope creep the council warned about.
+- Four build rounds ran on 10 Nov, and the loop stopped itself after round 4. Nothing else is worth building until real evidence arrives. More features now would be the scope creep the council warned about.
 - When the real-key variance run is done: if a part moves by more than 1 point on the same answer, widen `SIMILAR_MAX_DIFF` in `public/compare.js`; if the total moves by more than 6, tighten the prompt before showing testers.
+- Open questions only a real run answers: do real transcripts show long pauses (round 4), and can the free limit be bypassed on Render (`docs/deploy.md` section 8, step 6)?
 - When the first real recordings exist, fix whatever they show. Fluency is the likeliest problem, because Whisper may drop fillers.
 - Deferred ideas waiting on evidence: the fairness harness (needs real audio) and the shareable answer card (needs proven demand). See `docs/idea-log.md`.
 - When the 7 Dec result is in: if the kill rule is met, plan v3.0 from what paying users asked for. If not, stop building.

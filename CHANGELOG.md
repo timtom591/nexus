@@ -2,6 +2,10 @@
 
 Versions are named `v<major>.<minor>`. The minor number goes up for small changes, the major number for big ones such as new features. Each version has its own branch and git tag.
 
+## v2.16: handoff notes up to date
+
+Documentation only. `docs/HANDOFF.md` now covers v2.5 to v2.15, the build loop, the test count, and the open questions only a real run can answer.
+
 ## v2.15: scoring fits inside the browser's wait
 
 Round 4 audit, second certain defect.
