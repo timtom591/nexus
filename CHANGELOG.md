@@ -2,6 +2,21 @@
 
 Versions are named `v<major>.<minor>`. The minor number goes up for small changes, the major number for big ones such as new features. Each version has its own branch and git tag.
 
+## v1.10: pilot tracker and a privacy check you can run
+
+What this version is for: round 1 of the build loop (an idea agent proposes, an expert council approves or rejects, builders build; see `docs/idea-log.md`). The council approved two items for this version.
+
+**Added**
+- `node scripts/ledger.js <file.csv>`: counts your pilot's funnel (contacted, replied, tried it, second go, paid), shows progress against the kill rule (about 20 paying or about 100 repeat users by 7 Dec 2026), the pace needed per week, and a follow-up list of who to chase first. The file is your private notes: initials only (the script rejects names, emails and phone numbers), kept out of git, and the script never sends or writes anything. `docs/pilot-guide.md` gained a "Tracking people" section with three follow-up message templates.
+- `test/privacy.test.js`: a scan of the server code that fails if it ever writes to disk, uses a database or logs audio, transcripts, request bodies or pass codes. The scanner is proven to work: 24 planted violations are all caught, and clean code is not flagged. A runtime check also confirms a marker placed in a request never appears in the server's output.
+- The privacy page now explains, step by step, what happens to an answer, names OpenAI and Anthropic as the transcription and scoring providers, and lists who processes what. It says plainly that the claim has not been independently audited. `docs/legal-notes.md` explains what the test proves and what it cannot see.
+
+**Verified (demo mode):** tracker run against a sample file; the privacy scan passes on the real server code; 337 tests pass.
+
+**Not built, on the council's advice:** a "clear session" button and a "what we keep" panel (nothing is stored, so they would be cosmetic).
+
+**Still unverified:** real API calls, a real phone, and the hosting provider's own logging, which no test here can see.
+
 ## v1.9: visual redesign
 
 What this version is for: make the page look deliberate and trustworthy, and make the report easy to scan. The direction came from a UI design-recommendation tool (Minimalism and Swiss style, teal and amber palette), checked and adjusted against accessibility rules.

@@ -77,7 +77,7 @@ Ask each person these, in a chat or a call:
 
 ## 7. What to write down after each person
 
-Keep one line per person (first name or initials only, no answers) and add the totals to `docs/demand-ledger.md` each week:
+Keep one line per person (initials only, no answers; see section 8) and add the totals to `docs/demand-ledger.md` each week:
 
 - **Replied**: did they answer your first message?
 - **Tried it**: did they send an answer and get a report?
@@ -85,3 +85,49 @@ Keep one line per person (first name or initials only, no answers) and add the t
 - **Wants a second go**: did they ask to retry or send another question?
 
 Also note the score you gave, anything that looked wrong (a quote that was not in their answer, an odd tip), and your running spend from both billing pages. Your own test runs do not count in the ledger. Only other people do.
+
+## 8. Tracking people
+
+The tracker is your own private notes. It lives outside the app. It sends nothing and contacts nobody; you still send every message yourself, and only after the person has agreed to take part (section 2).
+
+**The file.** One CSV with one row per person and this header:
+
+```
+initials,first_contacted,replied,tried_it,second_go,paid,last_action,next_follow_up,notes
+```
+
+- `initials`: 1 to 4 letters, like `AB`. Never a name, email address or phone number. The command rejects those on purpose. You do not need personal details to count progress, and a file of contacts is a risk if it leaks.
+- `first_contacted`: the date you sent your first message, as `2026-11-10`.
+- `replied`: did they answer that message? `yes` or `no`.
+- `tried_it`: did they send an answer and get a report back?
+- `second_go`: did they ask to retry, or send another question? These are your repeat users.
+- `paid`: did they pay the £5, or promise to?
+- `last_action`: the date of the last thing either of you did.
+- `next_follow_up`: the date you plan to nudge them next. Leave it blank if there is nothing planned.
+- `notes`: a few words for yourself. No answers, scores or private details. Wrap the notes in double quotes if they contain a comma.
+
+Yes or no columns accept `yes`, `no`, `y`, `n`, `true`, `false`, `1` and `0`. A blank means no.
+
+**Where to keep it.** Either in a folder called `ledger/` inside the repo (it is git-ignored, along with any file ending `.ledger.csv`), or anywhere outside the repo. Check `git status` before you commit and make sure it does not show up. Do not share the file or paste it into a chat.
+
+**Run it.**
+
+```
+node scripts/ledger.js ledger/pilot.csv
+```
+
+Add `--today 2026-11-20` to check another day, or `--json` for machine-readable output. It only reads the file. It prints the funnel (contacted, replied, tried it, second go, paid), the percentage moving between each step, your progress against the kill rule (about 20 paying users or about 100 repeat users by 7 Dec 2026), the days left and the weekly pace you need, and a list of who to follow up with, most overdue first. People appear on that list when their `next_follow_up` date has come, when they replied but have not tried it after 3 days, or when they tried it but have not had a second go after 3 days.
+
+**Follow-up messages.** Keep them short, send each at most once, and drop it if they have said no. Change the wording so it sounds like you.
+
+First nudge, after no reply:
+
+> Hi, no worries if you are busy. I am still looking for people to try a free practice-feedback tool for interview answers. Want me to send you the details? Totally fine to say no.
+
+After they have seen the report:
+
+> Did the report make sense? Anything that felt off or unfair? I would like to hear it, good or bad.
+
+Invitation to a second go:
+
+> If you want to try another question, or retry the same one with the feedback in mind, send it over whenever suits. Say so if you would rather not. No pressure either way.

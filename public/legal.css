@@ -22,3 +22,18 @@
 .back:hover { text-decoration: underline; }
 .draft { display: inline-block; margin: 0 0 var(--sp-5); font-weight: var(--fw-bold); }
 .legal .banner.draft { border-radius: var(--r-md); }
+.legal table {
+  width: 100%;
+  max-width: var(--measure);
+  margin: var(--sp-3) 0;
+  border-collapse: collapse;
+  color: var(--text);
+}
+.legal th, .legal td {
+  padding: var(--sp-2) var(--sp-3);
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+.legal th { background: var(--surface-2); font-weight: var(--fw-bold); }

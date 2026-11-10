@@ -5,3 +5,5 @@ node_modules/
 uploads/
 .DS_Store
 .claude/worktrees/
+ledger/
+*.ledger.csv

@@ -25,6 +25,19 @@ If you add anything that stores data (logging transcripts, analytics, a saved hi
 - A last-updated date on both pages.
 - Remove the "Draft: not legal advice" banner only after review.
 
+## Checking the no-retention claim
+
+The privacy page says the app keeps no audio, transcripts or scores. `test/privacy.test.js` makes that checkable in two ways:
+
+- A static scan of every `.js` file under `server/`. It fails if it finds code that writes or appends to files, opens files for writing, makes directories or renames files, imports a database or cloud-storage client, writes straight to stdout or stderr, calls an unexpected web address, or passes things like the request body, transcript, audio, headers or a pass code to `console.*`. The scanner is tested against planted violations, so you know it can fail.
+- A runtime check. It starts the server, sends a request containing a unique marker string (including a failing request), and asserts the marker never appears on stdout or stderr.
+
+What this proves: this app's own code, as it stands in the repo, does not write those things to disk or to its own logs.
+
+What it does not prove: anything about your host (server and proxy logs, backups, platform logging), OpenAI or Anthropic. It also cannot catch every trick (code built at run time, a new dependency, or a change in an unscanned folder). It is a guard against accidents, not an audit, and the privacy page says so. Do not describe it as an audit anywhere.
+
+Before launch, read OpenAI's and Anthropic's current API data-retention and data-usage terms (and check for a DPA), then make the retention sentences in `public/privacy.html` match what they say. Terms change, so re-check from time to time. Also check what your host logs and for how long, and name it on the privacy page.
+
 ## ICO data protection fee
 
 Most organisations that process personal data have to pay a data protection fee to the ICO unless an exemption applies. There are exemptions, but they are narrower than people expect. For example, processing only for purely personal or household reasons is exempt, while running a business that handles customers' voice recordings is probably not. Whether you need to pay, and which tier, depends on your situation. As a solo operator the fee is likely to be the lowest tier, but do not rely on that.

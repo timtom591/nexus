@@ -46,6 +46,19 @@
     <p>Your audio is sent to the server and held in memory while your single request is handled. It is passed on for transcription, and then it is discarded. The app does not write your audio to disk and does not store it afterwards. The server does not log audio or transcripts.</p>
     <p>What comes back to your browser is the transcript text and your scores. The app itself does not keep them. If you want to keep a report, copy it yourself.</p>
 
+    <h2>What happens to your answer, step by step</h2>
+    <ol>
+      <li>Your browser records audio only after you press start.</li>
+      <li>The audio is sent to this app's server over an encrypted connection (when the app is hosted with HTTPS).</li>
+      <li>The server holds the audio in memory for that one request.</li>
+      <li>The audio is sent to OpenAI, the transcription provider, to be turned into text.</li>
+      <li>The transcript, and any job description you pasted, are sent to Anthropic, the scoring provider, to be scored.</li>
+      <li>The app does not write your audio, transcript or scores to disk or to its logs.</li>
+      <li>The report is shown to you, and then the server forgets it.</li>
+      <li>The hosting provider may keep ordinary server logs (your IP address and the time of the request). This app does not control those logs.</li>
+    </ol>
+    <p>This is how the app is built and tested, and it has not been independently audited. OpenAI and Anthropic have their own retention and privacy policies; read them before relying on this.</p>
+
     <h2>Who else receives your data</h2>
     <p>The operator uses two outside companies to do the work. They act as <strong>processors</strong>, meaning they handle your data on the operator's behalf to provide their service.</p>
     <ul>
@@ -55,6 +68,20 @@
     <p>What this means in practice: once your data reaches them, it is handled under their own terms and policies, including how long they keep it and whether it leaves the UK. Both companies are based in the United States, so your data may be processed outside the UK. The operator does not control their systems. Their current terms and privacy policies are on their websites, and you should read them if this matters to you. Please do not say anything in your answer that you would not want these providers to process, such as health details or other sensitive information about yourself or others.</p>
     <p>The company hosting this website will also handle your requests as part of delivering the page, and may keep ordinary server logs such as IP addresses. The operator will name the host here once it is chosen.</p>
     <p>Payments are made outside this app, through a Stripe Payment Link. Stripe handles your payment details and is a separate controller of that information. This app never sees your card details.</p>
+
+    <h2>Who processes your data</h2>
+    <table>
+      <caption>Who sees what</caption>
+      <thead>
+        <tr><th scope="col">Who</th><th scope="col">What they see</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">Hosting provider (to be named)</th><td>Your IP address and the time of each request, and the encrypted traffic passing through its servers. It may keep ordinary server logs. This app does not control them.</td></tr>
+        <tr><th scope="row">OpenAI</th><td>Your audio, to produce the transcript.</td></tr>
+        <tr><th scope="row">Anthropic</th><td>The transcript, your chosen question, the example company values, and any job description you pasted, to produce the marking.</td></tr>
+        <tr><th scope="row">Stripe</th><td>Your payment details and the contact details you give at checkout, only if you buy a pass. Payment happens outside this app.</td></tr>
+      </tbody>
+    </table>
 
     <h2>How long data is kept</h2>
     <ul>

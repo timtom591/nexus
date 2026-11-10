@@ -1,0 +1,9 @@
+initials,first_contacted,replied,tried_it,second_go,paid,last_action,next_follow_up,notes
+AB,2026-11-01,yes,yes,yes,yes,2026-11-08,,"Paid £5, wants another round"
+CD,2026-11-01,Y,Y,TRUE,no,2026-11-10,2026-11-20,Second go done
+EF,2026-11-02,yes,yes,no,no,2026-11-05,,Saw the report
+GH,2026-11-03,yes,no,no,no,2026-11-06,,Replied but quiet since
+IJ,2026-11-04,no,no,no,no,2026-11-04,2026-11-05,No reply yet
+KL,2026-11-09,n,n,n,n,2026-11-09,2026-11-15,Follow up next week
+MN,2026-11-02,1,1,1,0,2026-11-11,,Second go sent yesterday
+OP,,,,,,,,
