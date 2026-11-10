@@ -2,6 +2,10 @@
 
 Versions are named `v<major>.<minor>`. The minor number goes up for small changes, the major number for big ones such as new features. Each version has its own branch and git tag.
 
+## v2.1: work log in the README
+
+Documentation only. The README has a new "Work log" section saying what is being built in the current session, what is planned next and what is done, newest first. It will be updated with every version. No code changed; the 337 tests are unaffected.
+
 ## v2.0: retry coach
 
 What this version is for: repeat use is half the kill rule, and the app had no reason to come back for a second go. After a report, "Try the same question again" now leads to a short comparison with the last attempt. A big new feature, so the major number goes up.
