@@ -132,7 +132,7 @@ body {
   font-family: var(--font);
   font-size: var(--fs-base);
   line-height: var(--lh-body);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
   min-height: 100vh;
   min-height: 100dvh; /* iOS Safari: 100vh is taller than the visible area */
   display: flex;
@@ -525,11 +525,13 @@ progress.meter { height: 22px; }
 
 .part-head {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
   gap: var(--sp-3);
   margin-bottom: var(--sp-2);
 }
+.part-head h2 { min-width: 0; overflow-wrap: normal; }
 .part-score {
   font-weight: var(--fw-heavy);
   font-variant-numeric: tabular-nums;

@@ -2,6 +2,29 @@
 
 Versions are named `v<major>.<minor>`. The minor number goes up for small changes, the major number for big ones such as new features. Each version has its own branch and git tag.
 
+## v2.10: accessibility and screen-size check, and fixes
+
+What this version is for: v1.9 listed keyboard-only use, screen readers and the 768 and 1024 px widths as unverified.
+
+**Audit (Chromium, demo mode, fake microphone):**
+- The full flow works with Tab, Space, Enter and the arrow keys alone, with no keyboard traps. A 3 px focus outline shows on every control, and focus moves to each new screen's heading.
+- Every control has an accessible name. Each screen has one h1 with headings in order. Live announcements cover the countdown, warnings and the score. SVGs are hidden from screen readers.
+- No sideways scrolling at 390, 768 and 1024 px, iPhone 13 or Pixel 7, on any screen. With reduced motion requested, no animations run.
+
+**Fixed**
+- At 200% text on a phone, report headings broke mid-word ("structu / re"). The body now wraps only between words where it can, and the score pill drops below its heading when space runs out.
+- The disabled Start button is now described by its hint ("Tick the box above to enable Start.") until consent is ticked.
+- A rejected pass code marks its box invalid and links it to the message; this clears when the code is accepted, removed or edited.
+- The score card has a hidden "Practice score" heading, so heading navigation reaches it.
+- The footer links on all three pages are 44 px tall.
+- The privacy and terms pages have a skip link, and the back arrow is no longer read aloud.
+
+**Verified:** in Chromium at 390 px and 200% text, no report heading splits a word (checked by measuring line positions). The footer links measure 44 px. The pass-code attributes were checked against stubbed server answers. The two-answer flow still sends attempts 1 and 2. 416 tests pass, 1 todo; `test/a11y.test.js` is new.
+
+**Not changed:** the season-pass panel still comes before the question controls in tab order. Moving it is a design choice for later.
+
+**Still unverified:** a real phone, VoiceOver and NVDA.
+
 ## v2.9: privacy scan covers scripts
 
 Round 2, an item added by the council: the risk officer raised it and both reviewers confirmed it.

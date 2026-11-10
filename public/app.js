@@ -224,6 +224,17 @@
     s.hidden = false;
   }
 
+  // Mark the pass code field as rejected (true) or clear that state (false).
+  function setPassInvalid(bad) {
+    var input = $('pass-code');
+    if (bad) {
+      input.setAttribute('aria-invalid', 'true');
+      input.setAttribute('aria-describedby', 'pass-status');
+    } else {
+      input.removeAttribute('aria-invalid');
+    }
+  }
+
   function formatPassDate(iso) {
     var s = String(iso || '');
     if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
@@ -255,6 +266,7 @@
       text += ', ' + n + (n === 1 ? ' answer' : ' answers') + ' left today';
     }
     setPassStatus(text + '.', 'success');
+    setPassInvalid(false);
     updatePassButtons();
   }
 
@@ -265,6 +277,7 @@
     storeCode(null);
     $('btn-pass-use').disabled = false;
     setPassStatus(message || '', kind || 'info');
+    setPassInvalid(false);
     updatePassButtons();
   }
 
@@ -298,6 +311,7 @@
         if (source === 'manual') {
           // Keep what was typed so a typo can be fixed, and keep any earlier active code.
           setPassStatus(msg, 'error');
+          setPassInvalid(true);
           if (passCode) updatePassButtons();
         } else {
           dropPass(msg, 'error');
@@ -322,10 +336,12 @@
     var code = $('pass-code').value.trim();
     if (!code) {
       setPassStatus('Type or paste your pass code first.', 'error');
+      setPassInvalid(true);
       return;
     }
     if (!PASS_CODE_RE.test(code)) {
       setPassStatus(passReasonText('malformed', false), 'error');
+      setPassInvalid(true);
       return;
     }
     checkPass(code, 'manual');
@@ -1003,6 +1019,7 @@
     var meter = el('progress', { className: 'meter', attrs: { max: '100', value: String(total), id: 'total-meter', 'aria-labelledby': 'total-label' } });
     meter.setAttribute('aria-valuetext', total + ' out of 100');
     var totalCard = el('section', { className: 'card total-card' }, [
+      el('h2', { className: 'sr-only', text: 'Practice score' }),
       el('p', { className: 'total-line' }, [
         el('span', { className: 'total-num', text: total }),
         el('span', { className: 'total-of', text: 'out of 100' })
@@ -1100,6 +1117,8 @@
       var ok = $('consent').checked;
       $('btn-start').disabled = !ok;
       $('start-hint').hidden = ok;
+      if (ok) $('btn-start').removeAttribute('aria-describedby');
+      else $('btn-start').setAttribute('aria-describedby', 'start-hint');
       if (ok) $('setup-error').hidden = true;
     });
     $('setup-form').addEventListener('submit', onSetupSubmit);
@@ -1108,6 +1127,7 @@
     $('btn-sample-back').addEventListener('click', goSetup);
     $('pass-form').addEventListener('submit', onPassSubmit);
     $('btn-pass-remove').addEventListener('click', onPassRemove);
+    $('pass-code').addEventListener('input', function () { setPassInvalid(false); });
 
     $('btn-skip-prep').addEventListener('click', function () { startRecording(run.id); });
     $('btn-cancel-prep').addEventListener('click', goSetup);
