@@ -1,0 +1,129 @@
+# v1.0 contract
+
+Shared interfaces for the MVP. Node 24, CommonJS, zero npm dependencies, tests with `node --test`. Every module in `server/` exports plain functions and has no side effects at require time.
+
+## Layout and ownership
+
+| Path | Owner |
+|---|---|
+| `server/scoring/fluency.js`, `test/fluency.test.js` | Agent A |
+| `server/scoring/rubric.js`, `server/scoring/score.js`, `data/questions.json`, `data/companies.json`, `test/rubric.test.js`, `test/score.test.js` | Agent B |
+| `server/index.js`, `server/providers/transcribe.js`, `server/providers/llm.js`, `server/limits.js`, `test/server.test.js`, `.env.example` | Agent C |
+| `public/index.html`, `public/app.js`, `public/styles.css` | Agent D |
+
+Never edit a file you do not own.
+
+## Types
+
+```
+Transcript = { text: string, durationSec: number, words: [{ word: string, start: number, end: number }] }   // seconds, floats
+
+Fluency = {
+  score: number,            // integer 0..15
+  maxScore: 15,
+  fillerCount: number,
+  fillersPerMin: number,    // 1 decimal
+  longPauses: number,       // gaps between words longer than 3.0 s
+  longestPauseSec: number,  // 1 decimal
+  wpm: number,              // integer
+  usedFraction: number,     // durationSec / limitSec, 2 decimals
+  deductions: [{ reason: string, points: number }]
+}
+
+Sub = { score: number, max: number, quote: string, tip: string }
+
+Report = {
+  total: number,            // integer 0..100, sum of the parts, after caps
+  parts: {
+    star: { score, max: 30, situation: Sub(max 6), action: Sub(max 12), result: Sub(max 8), takeaway: Sub(max 4) },
+    answersQuestion: { score, max: 25, direct: Sub(max 10), onTopic: Sub(max 8), complete: Sub(max 7) },
+    fluency: Fluency,
+    values: Sub(max 15),
+    role: Sub(max 15)
+  },
+  topTwoFixes: [string, string],
+  notes: string[],          // guardrail messages shown to the user, e.g. "Capped at 40 because the answer was off topic"
+  insufficient?: true       // only when the transcript has fewer than 20 words; then total is 0 and parts may be omitted
+}
+```
+
+## Modules
+
+### `server/scoring/fluency.js` (Agent A)
+
+`computeFluency(transcript, { limitSec }) -> Fluency`
+
+Rules, all deterministic, in this order. Start at 15.
+- Fillers are counted from `words`: `um, uh, er, erm, ah, hmm` and the two-word phrases `you know`, `i mean`. Ignore case and trailing punctuation. Do not count `like`, `so`, `basically` (too ambiguous).
+- Subtract 1 per filler per minute above 3 fillers per minute, rounded down, capped at 6.
+- Subtract 1 per pause longer than 3.0 s, capped at 5. A pause is the gap between one word's `end` and the next word's `start`.
+- Subtract 2 if wpm is below 120 or above 170.
+- Subtract 2 if `usedFraction` is below 0.6.
+- Floor at 0. Record each applied deduction in `deductions`.
+- Never judge pronunciation or accent, only the timestamps and the filler list above.
+- Handle empty `words` and zero duration without throwing or returning NaN.
+
+### `server/scoring/rubric.js` (Agent B)
+
+- `RUBRIC`: exported constant describing every criterion with its max points and 0/mid/full anchors (taken from the rubric below).
+- `buildPrompt({ question, company, jobDescription, transcript, fluency }) -> { system, user }`
+  The prompt tells the model to score only from the transcript, never invent details, quote an exact sentence from the transcript for each sub-score, and return JSON only in the shape the parser expects. `company` is `{ id, name, values: string[] } | null`. `jobDescription` may be empty; if it is, role fit is scored on the question's skill alone.
+- `parseAndNormalise(rawText, { transcript, fluency }) -> Report`
+  Extract JSON (tolerate code fences and leading prose), clamp each score to `[0, max]`, round to integers, recompute every part sum and the total in code (never trust the model's totals), attach the real `fluency`. If a sub-score's `quote` is not a substring of `transcript.text` (case, whitespace and punctuation-insensitive), cap that sub-score at half its max and set the quote to `""`. If the model said the answer is off topic, cap the total at 40 and add a note. Throw an `Error` with `code = "BAD_MODEL_OUTPUT"` if the JSON is unusable.
+
+### `server/scoring/score.js` (Agent B)
+
+`scoreAnswer({ question, company, jobDescription, transcript, limitSec }, { callLLM }) -> Promise<Report>`
+- If `transcript.text` has fewer than 20 words, return `{ total: 0, insufficient: true, parts: {}, topTwoFixes: [], notes: ["Not enough to score. Try again with a longer answer."] }` without calling the model.
+- Otherwise call `computeFluency`, build the prompt, call `callLLM({ system, user })`, parse, return. On `BAD_MODEL_OUTPUT` retry once, then rethrow.
+
+### `server/providers/transcribe.js` (Agent C)
+
+`transcribe(audioBuffer, mimeType) -> Promise<Transcript>`
+- With `OPENAI_API_KEY`: POST multipart to `https://api.openai.com/v1/audio/transcriptions`, `model=whisper-1`, `response_format=verbose_json`, `timestamp_granularities[]=word`, using Node's built-in `fetch`, `FormData` and `Blob`.
+- Without the key: a mock that returns a fixed, realistic Transcript (about 60 s, with a few fillers and one long pause) so the whole app runs offline.
+- Export `mode` as `"openai" | "mock"`.
+- The audio buffer is never written to disk.
+
+### `server/providers/llm.js` (Agent C)
+
+`callLLM({ system, user }) -> Promise<string>`
+- With `ANTHROPIC_API_KEY`: POST `https://api.anthropic.com/v1/messages`, headers `x-api-key` and `anthropic-version: 2023-06-01`, model from `ANTHROPIC_MODEL` (default `claude-sonnet-5-5`), `temperature: 0`, `max_tokens: 1500`. Return the concatenated text blocks.
+- Without the key: a mock returning valid JSON in the shape `rubric.js` expects, quoting a sentence that exists in the mock transcript.
+- Export `mode` as `"anthropic" | "mock"`.
+
+### `server/limits.js` (Agent C)
+
+`checkAndCount(ip) -> { allowed: boolean, remaining: number }` per IP per UTC day, in memory. Limit from `FREE_DAILY_LIMIT` (default 5). Counts only on successful scoring.
+
+### `server/index.js` (Agent C)
+
+Zero-dependency `http` server. Port from `PORT` (default 3000). Loads `.env` itself if present (tiny parser, no dotenv).
+- `GET /api/config -> { questions, companies, defaultLimitSec: 120, prepSec: 30, mode: { transcribe, llm } }`, with questions and companies read from `data/*.json`.
+- `POST /api/score`, JSON body `{ question: string, companyId?: string, jobDescription?: string, audioBase64: string, mimeType: string, limitSec?: number }`, max body 12 MB.
+  Response `200`: `{ report: Report, transcript: { text: string, durationSec: number } }`. Errors: `{ error: string }` with status 400 (bad input), 413 (too large), 429 (daily limit), 502 (provider failure). Never leak keys or stack traces. Never log transcripts or audio.
+- Everything else serves files from `public/` (path-traversal safe, correct content types), `/` serves `index.html`.
+- Export `createServer()` and only listen when run directly (`require.main === module`), so tests can start it on port 0.
+
+### `data/questions.json` and `data/companies.json` (Agent B)
+
+- `questions.json`: array of `{ id, text, skill, kind }` with at least 12 generic, non-confidential behavioural questions. `kind` is `"behavioural" | "motivation" | "situational"`.
+- `companies.json`: array of `{ id, name, values: string[] }` with exactly these entries, labelled as examples: `example-bank`, `example-consultancy`, `example-law-firm`, each with 4 generic values. Do not use real firm names or claim real firm values.
+
+### Frontend (Agent D)
+
+Plain HTML, CSS and JavaScript in `public/`, no build step, no libraries.
+- Flow: consent checkbox (audio is transcribed and deleted, only the text and scores are kept) → pick a question and optionally an example company and paste a job description → prep countdown (`prepSec`) → record audio only with `MediaRecorder`, countdown timer, stop button, auto-stop at `defaultLimitSec` → `POST /api/score` → report.
+- Report view: total as a progress meter labelled "Practice score, not a prediction", each part with its sub-scores, the quote behind each mark in a block quote, the tip, the fluency numbers, the top two fixes, and any `notes`. Handle `insufficient`, 429 and network errors with plain messages. Show the `mode` from `/api/config` as a small banner when it is `mock` ("Demo mode: sample transcript and scores").
+- Mobile-friendly, keyboard accessible, readable contrast, dark mode via `prefers-color-scheme`. Camera is never requested.
+- Copy rules: never promise a job or a pass. Say "see where you lose marks".
+
+## Rubric (100 points)
+
+STAR 30 (situation and task 6, action 12, result 8, takeaway 4). Answers the question 25 (direct 10, on topic 8, complete 7). Fluency 15 (computed in code). Values fit 15. Role fit 15.
+
+Anchors for each Sub: full marks when the criterion is clearly met and shown by a specific example, about half when it is mentioned but thin, 0 to a quarter when absent.
+
+## Privacy rules (apply to everyone)
+
+Audio exists only in memory for the length of one request. Do not write audio or transcripts to disk or logs. The UI must make the consent explicit before recording.
