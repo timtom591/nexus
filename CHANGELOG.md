@@ -2,6 +2,20 @@
 
 Versions are named `v<major>.<minor>`. The minor number goes up for small changes, the major number for big ones such as new features. Each version has its own branch and git tag.
 
+## v2.14: fixes for the first real-key test (round 4 audit)
+
+Round 4 was a focused audit, not a brainstorm. One agent traced every real (non-demo) code path, looking for things that work in demo mode but break on a real run. It found two certain defects and three probable ones. Defects are fixed without a council vote.
+
+**Fixed**
+- **Only one test answer could be scored.** With a real key, `FREE_DAILY_LIMIT` defaults to 1 (`server/limits.js`), and `docs/real-test-checklist.md` asks for three recordings, so answers 2 and 3 would have been refused. The checklist now says to add `FREE_DAILY_LIMIT=10` to the local `.env`, which doesn't affect the live site, and to restart the server after changing `.env`.
+- **`.aac` voice notes would have been sent with the wrong type.** Raw AAC isn't on the transcription service's accepted list. `scripts/score-file.js` now refuses it before doing anything, with a hint to convert to `.m4a` or `.mp3`. Tested.
+
+**Added as founder checks (they depend on outside behaviour that can't be tested offline)**
+- `docs/deploy.md` section 8, step 6: check the free limit can't be bypassed with a made-up `X-Forwarded-For` header on Render. The server uses the first address in that header when `TRUST_PROXY=1`. If the check fails, set `FREE_DAILY_LIMIT=0` until it's fixed.
+- `docs/real-test-checklist.md`: if answer 3, with a deliberate 4-second silence, shows 0 long pauses, record it. Real word timings may stretch across silences.
+
+**In progress:** the browser's 150-second wait is shorter than the server's worst case (v2.15).
+
 ## v2.13: the variance check refuses to score the sample in place of your recording
 
 Round 3, council candidate 3 (approved by all three advisors, reduced).

@@ -9,7 +9,8 @@ Do this once, with your own voice, before showing anyone else. It takes about 45
 - [ ] In the project folder, copy `.env.example` to a new file called `.env`.
 - [ ] Paste your OpenAI key after `OPENAI_API_KEY=` and your Anthropic key after `ANTHROPIC_API_KEY=`. No quotes, no spaces.
 - [ ] Never share `.env` or paste it into a chat.
-- [ ] Start the server with `npm start`, then open `http://localhost:3000`.
+- [ ] Add a line `FREE_DAILY_LIMIT=10` to `.env`. With real keys the free limit is 1 answer a day, so without this line answers 2 and 3 below are refused. It only affects your own computer: the live site takes its settings from the host.
+- [ ] Start the server with `npm start`, then open `http://localhost:3000`. If you change `.env` later, stop the server and start it again.
 - [ ] Check the page does not show the "Demo mode" banner. If it does, a key is missing or mistyped.
 
 ## 2. Record three answers
@@ -27,7 +28,7 @@ Write down roughly how many "ums" you said, so you can compare later.
 - [ ] **Quotes are real.** Pick every quoted sentence in the report and find it in the transcript text. Each one should be there word for word. Note any that are not.
 - [ ] **Totals add up.** Add the four STAR parts, the three "answers the question" parts, fluency, values and role by hand. Does it match the total at the top? Is the total between 0 and 100?
 - [ ] **Fillers look plausible.** Compare the filler count with what you actually said. The speech tool sometimes drops "um" and "uh" when it writes things down, so a count that is a bit low is expected. A count of zero on answer 3 is worth writing down.
-- [ ] **Pauses look plausible.** Answer 3 should show at least one long pause.
+- [ ] **Pauses look plausible.** Answer 3 should show at least one long pause. If it shows 0 even though you were silent for about 4 seconds, write that down. The speech tool may stretch word timings across silences, and the pause rule (gaps over 3 seconds) would then need adjusting.
 - [ ] **Fair, not arbitrary.** Does the weak answer score clearly lower than the strong one? Would you agree with the two fixes it gives you?
 - [ ] **No audio left behind.** After each run, search your computer for new audio files (`.webm`, `.mp3`, `.wav`, `.m4a`) made in the last hour, including inside the project folder. There should be none.
 - [ ] **Spend.** Check both billing pages. Write down what the three answers cost in total.

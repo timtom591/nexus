@@ -8,7 +8,8 @@
 //        [--jd <path to a text file>] [--format markdown|chat] [--out <path>] [--full]
 //
 // <file> is either a typed answer (.txt or .md) or a voice note
-// (.mp3 .m4a .mp4 .wav .webm .ogg .aac .opus).
+// (.mp3 .m4a .mp4 .wav .webm .ogg .opus). Raw .aac is not accepted by the transcription service:
+// convert it to .m4a or .mp3 first.
 // Typed answers are scored out of 85, because fluency cannot be measured from text.
 // Keys are read from the environment or from .env. With no keys the run is a demo
 // (sample transcript, sample scores): a note on stderr says so.
@@ -29,7 +30,6 @@ const AUDIO_MIME = {
   '.webm': 'audio/webm',
   '.ogg': 'audio/ogg',
   '.opus': 'audio/ogg',
-  '.aac': 'audio/aac',
 };
 const TYPED_WPM = 140;
 const LIMIT_SEC = 120;
@@ -159,6 +159,9 @@ async function main(argv, io = {}) {
   const ext = path.extname(filePath).toLowerCase();
   const isText = TEXT_EXTS.has(ext);
   const mime = AUDIO_MIME[ext];
+  if (ext === '.aac') {
+    throw new UserError('Raw .aac voice notes are not accepted by the transcription service. Convert it to .m4a or .mp3 first.');
+  }
   if (!isText && !mime) {
     throw new UserError(
       `Unsupported file type "${ext || '(none)'}". Use .txt or .md for typed answers, or ` +

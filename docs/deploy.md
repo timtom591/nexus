@@ -77,6 +77,7 @@ Before deploying, run `node scripts/smoke.js --env .env` to check your settings 
 3. Open the home page and click "See a sample report". It should show a finished report without using any API credit.
 4. Record one real answer on your phone and one on your computer. Check the microphone works.
 5. Enter one pass code in the app. It should show an expiry date. Try a made-up code and check it is refused.
+6. **Check the free limit can't be dodged.** The server trusts the visitor address the host passes on, and nobody has yet checked how Render builds it. After your one free answer on the live site, record a second one: it should be refused. Then ask a Claude session to help you send a test request with a made-up `X-Forwarded-For` header. If that request is not refused, anyone can get unlimited free answers until the global daily cap, so set `FREE_DAILY_LIMIT=0` (pass holders only) and get it fixed before sharing the link.
 
 ## 9. Rolling back
 

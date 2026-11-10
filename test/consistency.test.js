@@ -186,3 +186,13 @@ test('CLI scoring failures carry the score-file hint', () => {
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('score-file rejects raw .aac with a conversion hint, before reading keys or calling anything', () => {
+  const dir = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'nexus-aac-'));
+  const file = path.join(dir, 'note.aac');
+  fs.writeFileSync(file, Buffer.alloc(100, 1));
+  const r = spawnSync(process.execPath, [path.join(__dirname, '..', 'scripts', 'score-file.js'), file], { env: { PATH: process.env.PATH }, encoding: 'utf8', cwd: dir });
+  assert.strictEqual(r.status, 2);
+  assert.match(r.stderr, /Convert it to \.m4a or \.mp3/);
+  fs.rmSync(dir, { recursive: true, force: true });
+});
