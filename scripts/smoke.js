@@ -182,6 +182,13 @@ function checkEnv(text) {
   else if (!pay.startsWith('https://')) out.push(result('FAIL', 'PAYMENT_LINK_URL', 'PAYMENT_LINK_URL must be an https address, otherwise the app ignores it.'));
   else out.push(result('PASS', 'PAYMENT_LINK_URL'));
 
+  // The free limit is the founder's spend decision, so this never judges the default. It only flags a
+  // high value, which is most likely the FREE_DAILY_LIMIT=10 line from the local real-key test.
+  const freeLimit = Number.parseInt(val('FREE_DAILY_LIMIT'), 10);
+  if (Number.isFinite(freeLimit) && freeLimit >= 10) {
+    out.push(result('WARN', 'FREE_DAILY_LIMIT', 'FREE_DAILY_LIMIT is 10 or more. If that line is left over from the real-key test, remove it before deploying: each free answer costs you money.'));
+  }
+
   out.push(val('CONTACT_EMAIL')
     ? result('PASS', 'CONTACT_EMAIL')
     : result('FAIL', 'CONTACT_EMAIL', 'CONTACT_EMAIL is not set. The privacy and terms pages need a contact address before launch.'));

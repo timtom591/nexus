@@ -2,6 +2,19 @@
 
 Versions are named `v<major>.<minor>`. The minor number goes up for small changes, the major number for big ones such as new features. Each version has its own branch and git tag.
 
+## v2.23: free limit and the repeat-user count
+
+Round 5, candidate 2. All three advisors approved it, cut down. The council's peer review was skipped because they agreed.
+
+**The gap:** `repeatVisits` counts visits that scored a second answer (`server/usage.js`). At the default free limit of 1 a day, only pass holders, who have already paid, can ever be counted, so the repeat-user half of the kill rule reads 0 for free users by design. No doc said so. Separately, the real-key checklist puts `FREE_DAILY_LIMIT=10` in the local `.env`, and nothing stopped that being copied to the host.
+
+**Changed**
+- `docs/demand-ledger.md` explains this, and says the free limit is the founder's cost decision, bounded by `GLOBAL_DAILY_LIMIT`.
+- `docs/next-7-days.md`, Days 5 to 6: a step to decide the free limit before deploying, and not to copy the test value.
+- `scripts/smoke.js --env` warns when `FREE_DAILY_LIMIT` is 10 or more, without printing the value. It says nothing about the default or small values, because the council said warning on the intended default would push towards spending more. No agent changed any limit.
+
+**Verified:** a new test checks the warning appears for a high value without printing it, and that unset, 1 and 2 produce no message. 458 tests pass, 1 todo.
+
 ## v2.22: keep local screenshots out of git
 
 `screenshots/` holds local previews of the app taken for the founder. It's now in `.gitignore`, so the files stay on disk but out of the repository.

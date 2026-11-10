@@ -67,3 +67,14 @@ Round 3's best find was a defect that only shows up with a real key, so round 4 
 | Real word timings may hide long pauses | Plausible | Founder check on answer 3 of the real-key test |
 
 The loop stops here. What remains needs real keys, real users or a real host, which only the founder can provide.
+
+## Round 5 (10 Nov 2026)
+
+The idea agent found two candidates and said nothing else was worth building. Both come from the default free limit of 1 answer a day. Three advisors judged them and agreed on both, so the peer-review stage was skipped.
+
+| # | Idea | Verdict | Reason |
+|---|---|---|---|
+| 1 | Free visitor records an answer that can never be sent | Approved, reduced (v2.24) | The server sends `X-Free-Remaining`, but the app ignored it. After the free report it offered "Try again", then threw the recording away on the 429. Cut: the pass-holder branch, which already refreshes its count. Conditions: plain wording, "midnight UTC", pass link only if set, no urgency, count kept in the page only. |
+| 2 | Repeat-user count reads 0 for free users at limit 1 | Approved, reduced (v2.23) | Say so in the docs and warn only on a high leftover limit. Cut: a warning on the default, which would nudge towards spending. The limit is the founder's decision. |
+
+The contrarian's framing: the real issue behind both is one business setting, the free limit, which only the founder can decide.

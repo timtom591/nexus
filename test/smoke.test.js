@@ -213,3 +213,15 @@ test('checkEnv: optional settings unset are WARN, not FAIL', () => {
   assert.equal(byName(results, 'PAYMENT_LINK_URL'), 'WARN');
   assertNoSecrets(smoke.formatReport(results), Object.values(SECRETS));
 });
+
+test('checkEnv warns about a high FREE_DAILY_LIMIT without printing it, and says nothing about the default', () => {
+  const smoke = require('../scripts/smoke.js');
+  const base = 'OPENAI_API_KEY=x\n';
+  const lines = (t) => smoke.checkEnv(t).map((r) => JSON.stringify(r)).join('\n');
+  const high = lines(base + 'FREE_DAILY_LIMIT=37\n');
+  require('node:assert').match(high, /FREE_DAILY_LIMIT is 10 or more/);
+  require('node:assert').doesNotMatch(high, /37/);
+  for (const t of [base, base + 'FREE_DAILY_LIMIT=1\n', base + 'FREE_DAILY_LIMIT=2\n']) {
+    require('node:assert').doesNotMatch(lines(t), /FREE_DAILY_LIMIT/);
+  }
+});

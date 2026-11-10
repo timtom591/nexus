@@ -35,20 +35,21 @@ The 7 Dec kill rule needs about 20 paying users or about 100 repeat users. Count
 ## Days 5 to 6 (Sun 15 to Mon 17 Nov): put it online (about 2 hours; check the host's pricing page for the monthly cost)
 
 1. Choose a hosting plan that stays awake. On Render's free plan the service sleeps when idle, and every sleep resets the daily limits and the repeat-user count. That's fine for your own test, but not once the link is shared.
-2. Fill in your contact email, your PASS_SECRET (32+ characters), a STATS_TOKEN and the Stripe payment link, following `docs/launch-checklist.md` sections 3 to 7.
-3. Check your settings before deploying, without printing any values:
+2. Decide the free limit (`FREE_DAILY_LIMIT`, default 1 a day). At 1, free visitors can never count as repeat users, so only payments can meet the kill rule (`docs/demand-ledger.md`). Don't copy the `FREE_DAILY_LIMIT=10` line from your local test to the host.
+3. Fill in your contact email, your PASS_SECRET (32+ characters), a STATS_TOKEN and the Stripe payment link, following `docs/launch-checklist.md` sections 3 to 7.
+4. Check your settings before deploying, without printing any values:
 
    ```
    node scripts/smoke.js --env .env
    ```
 
-4. Deploy with `docs/deploy.md`. Afterwards, check the live site:
+5. Deploy with `docs/deploy.md`. Afterwards, check the live site:
 
    ```
    node scripts/smoke.js https://your-site.onrender.com
    ```
 
-5. Ask a Claude session before deploying if anything says NO-GO.
+6. Ask a Claude session before deploying if anything says NO-GO.
 
 ## Sun 16 Nov: Gate 1
 
