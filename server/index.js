@@ -105,7 +105,45 @@ const BASE_HEADERS = {
   'Permissions-Policy': 'microphone=(self), camera=(), geolocation=()',
   'X-Frame-Options': 'DENY',
   'Content-Security-Policy': CSP,
+  // Browsers ignore HSTS over plain http, so local http://localhost use is unaffected.
+  'Strict-Transport-Security': 'max-age=15552000',
 };
+
+// Receiving a request: headers must arrive within 15 s, the whole request (a ~9 MB upload on a slow
+// mobile link) within 120 s. requestTimeout only covers receiving the request; it does not limit how
+// long we take to respond, so minutes-long scoring still completes (checked in
+// test/limits-hardening.test.js).
+const HEADERS_TIMEOUT_MS = 15000;
+const REQUEST_TIMEOUT_MS = 120000;
+const DEFAULT_MAX_IN_FLIGHT = 4;
+
+const MSG_FREE_LIMIT = 'Daily free limit reached. Please come back tomorrow.';
+const MSG_PASS_LIMIT = 'This pass has reached its daily limit. Please come back tomorrow.';
+const MSG_ATTEMPTS = 'Too many attempts today. Please come back tomorrow.';
+const MSG_GLOBAL = 'Nexus is busy today and has used up its free capacity. Please try again tomorrow.';
+const MSG_ONE_AT_A_TIME = 'You already have an answer being scored. Please wait for it to finish.';
+const MSG_BUSY_NOW = 'Nexus is busy right now. Please try again in a minute.';
+
+function limitMessage(reason, isPass) {
+  if (reason === 'attempts') return MSG_ATTEMPTS;
+  if (reason === 'global') return MSG_GLOBAL;
+  return isPass ? MSG_PASS_LIMIT : MSG_FREE_LIMIT;
+}
+
+// JSON posts only. A cross-site page can send a no-cors "simple" POST (text/plain and so on), but
+// not one with Content-Type: application/json, and browsers mark it Sec-Fetch-Site: cross-site.
+function checkJsonPost(req) {
+  if (String(req.headers['sec-fetch-site'] || '').trim().toLowerCase() === 'cross-site') {
+    throw new HttpError(403, 'Cross-site requests are not allowed');
+  }
+  const type = String(req.headers['content-type'] || '').split(';')[0].trim().toLowerCase();
+  if (type !== 'application/json') throw new HttpError(415, 'Content-Type must be application/json');
+}
+
+function readMaxInFlight() {
+  const n = Number.parseInt(process.env.MAX_IN_FLIGHT, 10);
+  return Number.isFinite(n) && n >= 1 ? n : DEFAULT_MAX_IN_FLIGHT;
+}
 
 // Client IP for the free limit. Held in memory only. Settings are read per call so they follow
 // the environment.
@@ -207,6 +245,9 @@ function readBody(req, maxBytes) {
       else resolve(Buffer.concat(chunks));
     });
     req.on('error', () => reject(new HttpError(400, 'Could not read the request')));
+    // A connection closed mid-upload (client gone, or requestTimeout) must not leave this pending,
+    // or the request's in-flight slot would never be freed. No-op once the body has ended.
+    req.on('close', () => reject(new HttpError(400, 'Could not read the request')));
   });
 }
 
@@ -272,6 +313,10 @@ function createServer(deps = {}) {
   const getLimits = lazy(() => deps.limits || require('./limits'));
   const getUsage = lazy(() => deps.usage || require('./usage'));
   const publicDir = path.resolve(deps.publicDir || PUBLIC_DIR);
+  const getMaxInFlight = () => (deps.maxInFlight !== undefined ? deps.maxInFlight : readMaxInFlight());
+  // /api/score requests being handled: one per IP (free) or pass, and a global cap.
+  const inFlightKeys = new Set();
+  let inFlightTotal = 0;
 
   function modes() {
     const t = deps.transcribe ? 'custom' : require('./providers/transcribe').mode;
@@ -419,9 +464,8 @@ function createServer(deps = {}) {
     const ip = clientIp(req);
     const limits = getLimits();
 
-    const raw = await readBody(req, MAX_BODY_BYTES);
-
-    // A pass code, if sent, must be valid. There is no fallback to the free tier.
+    // Everything cheap comes before the body is read: the pass code, the in-flight caps and the
+    // allowances. A pass code, if sent, must be valid. There is no fallback to the free tier.
     let pass = null;
     const passHeader = req.headers['x-pass-code'];
     if (passHeader !== undefined) {
@@ -443,6 +487,28 @@ function createServer(deps = {}) {
       }
     }
 
+    // One request at a time per IP or pass, and a few at a time overall. This also bounds how many
+    // request bodies are held in memory at once.
+    const flightKey = pass ? `pass:${pass.id}` : `ip:${ip}`;
+    if (inFlightKeys.has(flightKey)) throw new HttpError(429, MSG_ONE_AT_A_TIME);
+    if (inFlightTotal >= getMaxInFlight()) throw new HttpError(503, MSG_BUSY_NOW);
+    inFlightKeys.add(flightKey);
+    inFlightTotal += 1;
+    try {
+      await scoreInFlight(req, res, { ip, pass, limits, deadlineMs });
+    } finally {
+      inFlightKeys.delete(flightKey);
+      inFlightTotal -= 1;
+    }
+  }
+
+  async function scoreInFlight(req, res, { ip, pass, limits, deadlineMs }) {
+    // Early check without counting, so an over-limit client is refused before uploading 12 MB.
+    const early = pass ? limits.precheckPass(pass.id) : limits.precheck(ip);
+    if (!early.allowed) throw new HttpError(429, limitMessage(early.reason, Boolean(pass)));
+
+    const raw = await readBody(req, MAX_BODY_BYTES);
+
     let body;
     try {
       body = JSON.parse(raw.toString('utf8'));
@@ -458,19 +524,21 @@ function createServer(deps = {}) {
       throw new HttpError(413, 'That recording is too large. Try a shorter answer.');
     }
 
-    if (pass) {
-      if (!limits.peekPass(pass.id).allowed) {
-        throw new HttpError(429, 'This pass has reached its daily limit. Please come back tomorrow.');
-      }
-    } else {
-      if (!limits.peek(ip).allowed) {
-        throw new HttpError(429, 'Daily free limit reached. Please come back tomorrow.');
-      }
-      if (typeof limits.peekGlobal === 'function' && !limits.peekGlobal().allowed) {
-        throw new HttpError(429, 'Nexus is busy today and has used up its free capacity. Please try again tomorrow.');
-      }
+    // Reserve before any paid call: checks and counts in one step, so parallel requests cannot all
+    // slip through. The result allowance is given back if anything below fails; the attempt (and,
+    // for free use, the global cap) stays counted.
+    const reservation = pass ? limits.reservePass(pass.id) : limits.reserve(ip);
+    if (!reservation.allowed) throw new HttpError(429, limitMessage(reservation.reason, Boolean(pass)));
+    let ok = false;
+    try {
+      await runScoring(res, { input, question, company, audioLimits, deadlineMs, pass, reservation });
+      ok = true;
+    } finally {
+      if (!ok) reservation.release();
     }
+  }
 
+  async function runScoring(res, { input, question, company, audioLimits, deadlineMs, pass, reservation }) {
     let transcript;
     try {
       transcript = await getTranscribe()(input.audio, input.mimeType);
@@ -479,7 +547,7 @@ function createServer(deps = {}) {
       throw new HttpError(502, 'Transcription failed. Please try again.');
     }
 
-    // Too short to judge. Rejected before scoring, so it does not use up any allowance.
+    // Too short to judge. The result allowance is given back; the attempt (Whisper was paid) is not.
     const durationSec = Number(transcript && transcript.durationSec);
     if (!Number.isFinite(durationSec) || durationSec < audioLimits.minAudioSec) {
       throw new HttpError(
@@ -489,7 +557,7 @@ function createServer(deps = {}) {
     }
 
     // Too long to score (the browser stops at the limit, so this only catches odd or hand-made uploads).
-    // 10 seconds of slack for timing differences. Rejected before scoring, so nothing is counted.
+    // 10 seconds of slack for timing differences. As above: allowance given back, attempt counted.
     if (durationSec > audioLimits.maxAudioSec + 10) {
       throw new HttpError(
         400,
@@ -514,12 +582,9 @@ function createServer(deps = {}) {
       throw new HttpError(502, 'Scoring failed. Please try again.');
     }
 
-    let remainingHeaders;
-    if (pass) {
-      remainingHeaders = { 'X-Pass-Remaining': String(limits.countPass(pass.id).remaining) };
-    } else {
-      remainingHeaders = { 'X-Free-Remaining': String(limits.checkAndCount(ip).remaining) };
-    }
+    const remainingHeaders = {
+      [pass ? 'X-Pass-Remaining' : 'X-Free-Remaining']: String(reservation.remaining),
+    };
     // Anonymous repeat-use count: one small number, no identifiers (see server/usage.js).
     getUsage().record(input.attempt);
     sendJson(
@@ -621,10 +686,12 @@ function createServer(deps = {}) {
     }
     if (pathname === '/api/pass/check') {
       if (req.method !== 'POST') return sendError(res, 405, 'Method not allowed', { Allow: 'POST' });
+      checkJsonPost(req);
       return handlePassCheck(req, res);
     }
     if (pathname === '/api/score') {
       if (req.method !== 'POST') return sendError(res, 405, 'Method not allowed', { Allow: 'POST' });
+      checkJsonPost(req);
       return handleScore(req, res);
     }
     if (pathname === '/api/stats') {
@@ -637,7 +704,12 @@ function createServer(deps = {}) {
     return serveStatic(req, res, rawPath.startsWith('/') ? rawPath : pathname);
   }
 
-  const server = http.createServer((req, res) => {
+  const serverOptions = {
+    headersTimeout: HEADERS_TIMEOUT_MS,
+    requestTimeout: REQUEST_TIMEOUT_MS,
+    ...deps.serverOptions, // tests only: shorter timeouts and connectionsCheckingInterval
+  };
+  const server = http.createServer(serverOptions, (req, res) => {
     route(req, res).catch((err) => {
       if (res.headersSent) {
         res.destroy();

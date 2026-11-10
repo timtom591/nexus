@@ -2,6 +2,25 @@
 
 Versions are named `v<major>.<minor>`. The minor number goes up for small changes, the major number for big ones such as new features. Each version has its own branch and git tag.
 
+## v2.19: limits enforced before paying (pre-launch security audit)
+
+A security audit found these issues before launch. Issues 1 and 2 are high severity and were confirmed by running them.
+
+**Fixed**
+1. **Simultaneous requests got past every limit.** The limit was checked before scoring but counted after, and the result of the count was ignored. Five parallel requests with a limit of 1 all succeeded and were all paid for. `server/limits.js` now has `reserve(ip)` and `reservePass(id)`, which check and count in one step before any paid call. Each visitor or pass can have one answer in flight (429), and the whole server allows `MAX_IN_FLIGHT` at once (default 4; 503 above that).
+2. **Paid calls that were never counted.** Recordings rejected as too short or too long after transcription, and scoring failures, counted nothing, so a long low-quality audio file could be sent over and over at about $0.90 of transcription each. Now there are two counters:
+   - **Answers:** the user-facing allowance. It's reserved up front and given back on any failure, so an honest user doesn't lose their free try.
+   - **Attempts:** counts every request that reaches a paid service and is never given back. The cap is max(3, 3 × free limit) per visitor per day (`FREE_DAILY_ATTEMPTS` overrides), 3 × `PASS_DAILY_LIMIT` per pass, and `GLOBAL_DAILY_LIMIT` for all free attempts.
+3. **Memory used before any limit check.** The pass, in-flight and allowance checks now run before the upload is read. Server timeouts are 15 s for headers and 120 s for receiving the request; replies can still take minutes. An upload that stalls now frees its slot when the connection closes.
+4. **Other websites could trigger scoring** with a "simple" cross-site POST. Both POST endpoints now need `Content-Type: application/json` (415 otherwise), and `Sec-Fetch-Site: cross-site` gets 403.
+5. **HSTS** header added.
+
+The app now shows the server's own message for "already being scored" and "too many attempts", instead of "used all free runs"; the manager made this change after the builder flagged it. `.env.example` and `docs/deploy.md` cover the new settings and the changed meaning of `GLOBAL_DAILY_LIMIT`.
+
+**Verified:** 18 new tests, including parallel requests, in-flight limits, refunds, the attempt cap, early rejection of a body that never ends, 415, 403 and HSTS. Two older tests that assumed failed requests didn't count were updated. The auditor's own attack script, with a JSON content type added, now gives one 200, four 429s and a single transcription call. The browser flow still works. 456 tests pass, 1 todo.
+
+**Founder decision, not changed here:** `render.yaml` uses Render's free plan. It sleeps when idle, and every sleep resets all the daily counters, so the limits restart. Use a paid plan that stays awake before sharing the link publicly.
+
 ## v2.18: pass revocation and minimum secret length
 
 Pre-launch security audit, issue 3 (medium, confirmed). The council had deferred pass revocation in round 2; the audit's evidence (leaks, and refunds the payment link promises) brought it forward.

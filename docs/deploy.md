@@ -18,7 +18,7 @@ Do this first, before any key goes anywhere.
 
 1. OpenAI dashboard: create a key just for production. Set a monthly spend limit, and turn auto top-up off.
 2. Anthropic console: same thing. A separate production key, a monthly spend limit, auto top-up off.
-3. Work out your worst case: `GLOBAL_DAILY_LIMIT` free answers a day, plus `PASS_DAILY_LIMIT` for every pass holder, times the cost per answer. Make sure you could pay that.
+3. Work out your worst case: `GLOBAL_DAILY_LIMIT` free attempts a day, plus 3 × `PASS_DAILY_LIMIT` attempts for every pass holder, times the cost per answer. An attempt is any request that reaches a provider, including ones that then fail (too short, too long, provider error), so count each as a full answer. Make sure you could pay that.
 
 If a key ever leaks, delete it in the dashboard and make a new one. The cap limits the damage.
 
@@ -53,7 +53,9 @@ Other Docker hosts: point them at the `Dockerfile`, set the same env vars, set t
 | `PAYMENT_LINK_URL` | Your Stripe Payment Link. Must start with `https://`. Powers the "Get a pass" button. |
 | `CONTACT_EMAIL` | Shown on the privacy and terms pages. Use an address you read. |
 | `FREE_DAILY_LIMIT` | Free scored answers per visitor per day. Defaults to 1 when real keys are set. |
-| `GLOBAL_DAILY_LIMIT` | Total free answers across everyone per day. Defaults to 200. Your main cost brake. |
+| `GLOBAL_DAILY_LIMIT` | Total free **attempts** across everyone per day: every free request that reaches a provider counts, including failed ones (too short, provider error), and is never given back. Defaults to 200. Your main cost brake. Pass holders are not counted here. |
+| `FREE_DAILY_ATTEMPTS` | Free attempts per visitor per day, counted the same way. A failed attempt gives the free answer back but still uses an attempt, so failing uploads cannot be looped. Defaults to 3 × `FREE_DAILY_LIMIT` (at least 3). Pass holders get 3 × `PASS_DAILY_LIMIT`. |
+| `MAX_IN_FLIGHT` | How many answers the server scores at once, across everyone. Defaults to 4. Over it, visitors get "busy right now, try again in a minute". Each visitor or pass can only have one answer being scored at a time. |
 | `TRUST_PROXY` | Already `1` in `render.yaml` and the Dockerfile. Makes the free limit use the real visitor address, not the host's. The server takes the address the host's proxy added at the right-hand end of `X-Forwarded-For`, so a visitor cannot pick their own. `TRUST_PROXY_HOPS` (default `1`) is how many proxies add to that header: set it to `2` if a CDN such as Cloudflare sits in front of the host. |
 
 Optional: `STATS_TOKEN` (turns on the owner-only `/api/stats` counter; see `docs/demand-ledger.md`), `PRICE_LABEL`, `PASS_DAILY_LIMIT`, `ANTHROPIC_MODEL`, `MAX_AUDIO_BYTES`, `MIN_AUDIO_SEC`, `MAX_AUDIO_SEC`. See `.env.example`.

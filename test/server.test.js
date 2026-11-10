@@ -137,7 +137,7 @@ test('audio shorter than minAudioSec gives 400 and is not counted', async () => 
   assert.equal(limiter.peek('127.0.0.1').remaining, 3, 'must not use an allowance');
 });
 
-test('global daily cap gives a busy-today 429, shared across IPs, counted only on success', async () => {
+test('global daily cap is an attempt cap: busy-today 429, failures count too', async () => {
   const globalLimiter = createLimiter({ limit: 10, globalLimit: 2 });
   const srv = createServer({
     transcribe: async () => TRANSCRIPT,
@@ -158,9 +158,9 @@ test('global daily cap gives a busy-today 429, shared across IPs, counted only o
   try {
     behaviour.scoreError = new Error('model down');
     assert.equal((await post()).status, 502);
-    assert.equal(globalLimiter.peekGlobal().remaining, 2, 'failures are not counted');
+    // A failed run still paid a provider, so it uses the global (attempt) cap.
+    assert.equal(globalLimiter.peekGlobal().remaining, 1, 'failures are counted as attempts');
     behaviour = {};
-    assert.equal((await post()).status, 200);
     assert.equal((await post()).status, 200);
     const blocked = await post();
     assert.equal(blocked.status, 429);

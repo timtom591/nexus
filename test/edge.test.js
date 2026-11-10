@@ -67,7 +67,7 @@ function post() {
   });
 }
 
-test('an over-long answer is rejected with 400, never scored and not counted', async () => {
+test('an over-long answer is rejected with 400, never scored, allowance refunded but attempt counted', async () => {
   durationSec = 200;
   const res = await post();
   assert.equal(res.status, 400);
@@ -76,7 +76,9 @@ test('an over-long answer is rejected with 400, never scored and not counted', a
   assert.match(error, /150 seconds/);
   assert.equal(scored, 0, 'must not reach scoring');
   assert.equal(limiter.peek('127.0.0.1').remaining, 3, 'must not use an allowance');
-  assert.equal(limiter.peekGlobal().remaining, 200, 'must not use the global cap');
+  // Whisper was paid, so the attempt counts (and the global cap is an attempt cap).
+  assert.equal(limiter.peekAttempts('127.0.0.1').remaining, 8, 'uses one attempt');
+  assert.equal(limiter.peekGlobal().remaining, 199, 'uses one global attempt');
 });
 
 test('an in-range answer is accepted and counted', async () => {

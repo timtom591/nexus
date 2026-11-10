@@ -38,3 +38,8 @@ test('report headings wrap whole words', () => {
   assert.doesNotMatch(css, /body\s*\{[^}]*overflow-wrap:\s*anywhere/);
   assert.match(css, /\.part-head\s*\{[^}]*flex-wrap:\s*wrap/);
 });
+
+test('the app shows the server\'s own message for "already scoring" and "too many attempts" 429s', () => {
+  const app = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'public', 'app.js'), 'utf8');
+  require('node:assert').match(app, /already have an answer being scored\|too many attempts/);
+});

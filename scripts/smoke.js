@@ -22,6 +22,7 @@ const REQUIRED_HEADERS = [
   'referrer-policy',
   'x-frame-options',
   'permissions-policy',
+  'strict-transport-security',
 ];
 
 // The contact span on privacy.html and terms.html ships with this fallback text. public/legal.js

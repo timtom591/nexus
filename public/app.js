@@ -799,6 +799,8 @@
           limitMsg = 'You have used all the answers your pass allows for today. The count resets at midnight UTC, so please come back tomorrow.';
         } else if (/busy/i.test(serverMsg)) {
           limitMsg = serverMsg + pointer;
+        } else if (/already have an answer being scored|too many attempts/i.test(serverMsg)) {
+          limitMsg = serverMsg;
         } else {
           limitMsg = 'You have used all your free practice runs for today. Please come back tomorrow.' + pointer;
         }
