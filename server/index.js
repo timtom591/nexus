@@ -3,6 +3,7 @@
 const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
+const { verifyPass } = require('./pass');
 
 const ROOT = path.resolve(__dirname, '..');
 const PUBLIC_DIR = path.join(ROOT, 'public');
@@ -14,6 +15,10 @@ const DEFAULT_LIMIT_SEC = 120;
 const PREP_SEC = 30;
 const MAX_QUESTION_CHARS = 600;
 const MAX_JD_CHARS = 10000;
+const MAX_PASS_BODY_BYTES = 4 * 1024;
+const MAX_PASS_HEADER_CHARS = 512;
+const DEFAULT_PRICE_LABEL = '£15';
+const REFUND_DAYS = 7;
 
 const CONTENT_TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -200,6 +205,7 @@ function createServer(deps = {}) {
       sendError(res, 500, 'Server data is unavailable');
       return;
     }
+    const paymentUrl = String(process.env.PAYMENT_LINK_URL || '').trim();
     sendJson(res, 200, {
       questions,
       companies,
@@ -207,7 +213,45 @@ function createServer(deps = {}) {
       prepSec: PREP_SEC,
       mode: modes(),
       limits: readAudioLimits(),
+      passes: {
+        enabled: Boolean(getPassSecret()),
+        paymentUrl: paymentUrl.startsWith('https://') ? paymentUrl : '',
+        priceLabel: String(process.env.PRICE_LABEL || '').trim() || DEFAULT_PRICE_LABEL,
+        refundDays: REFUND_DAYS,
+      },
+      contactEmail: String(process.env.CONTACT_EMAIL || '').trim(),
     });
+  }
+
+  // Pass handling. Codes and the secret are never logged or put in an error body.
+  function getPassSecret() {
+    return process.env.PASS_SECRET || '';
+  }
+
+  function checkPass(code) {
+    return verifyPass(code, getPassSecret(), deps.now ? deps.now() : Date.now());
+  }
+
+  async function handlePassCheck(req, res) {
+    const raw = await readBody(req, MAX_PASS_BODY_BYTES);
+    let body;
+    try {
+      body = JSON.parse(raw.toString('utf8'));
+    } catch {
+      throw new HttpError(400, 'Request body is not valid JSON');
+    }
+    if (!body || typeof body !== 'object' || Array.isArray(body)) {
+      throw new HttpError(400, 'Request body must be a JSON object');
+    }
+    const result = checkPass(body.code);
+    if (!result.valid) {
+      sendJson(res, 200, { valid: false, reason: result.reason });
+      return;
+    }
+    const peek = getLimits().peekPass;
+    const payload = { valid: true, expires: result.exp };
+    if (typeof peek === 'function') payload.remainingToday = peek(result.id).remaining;
+    sendJson(res, 200, payload);
   }
 
   function handleSample(res) {
@@ -288,6 +332,27 @@ function createServer(deps = {}) {
     const limits = getLimits();
 
     const raw = await readBody(req, MAX_BODY_BYTES);
+
+    // A pass code, if sent, must be valid. There is no fallback to the free tier.
+    let pass = null;
+    const passHeader = req.headers['x-pass-code'];
+    if (passHeader !== undefined) {
+      const code = String(Array.isArray(passHeader) ? passHeader[0] : passHeader).trim();
+      if (code !== '') {
+        const result = code.length > MAX_PASS_HEADER_CHARS ? { valid: false, reason: 'malformed' } : checkPass(code);
+        if (!result.valid) {
+          const message =
+            result.reason === 'expired'
+              ? 'That pass has expired.'
+              : result.reason === 'disabled'
+                ? 'Passes are not available right now.'
+                : 'That pass code is not valid.';
+          throw new HttpError(401, message);
+        }
+        pass = { id: result.id };
+      }
+    }
+
     let body;
     try {
       body = JSON.parse(raw.toString('utf8'));
@@ -303,11 +368,17 @@ function createServer(deps = {}) {
       throw new HttpError(413, 'That recording is too large. Try a shorter answer.');
     }
 
-    if (!limits.peek(ip).allowed) {
-      throw new HttpError(429, 'Daily free limit reached. Please come back tomorrow.');
-    }
-    if (typeof limits.peekGlobal === 'function' && !limits.peekGlobal().allowed) {
-      throw new HttpError(429, 'Nexus is busy today and has used up its free capacity. Please try again tomorrow.');
+    if (pass) {
+      if (!limits.peekPass(pass.id).allowed) {
+        throw new HttpError(429, 'This pass has reached its daily limit. Please come back tomorrow.');
+      }
+    } else {
+      if (!limits.peek(ip).allowed) {
+        throw new HttpError(429, 'Daily free limit reached. Please come back tomorrow.');
+      }
+      if (typeof limits.peekGlobal === 'function' && !limits.peekGlobal().allowed) {
+        throw new HttpError(429, 'Nexus is busy today and has used up its free capacity. Please try again tomorrow.');
+      }
     }
 
     let transcript;
@@ -344,7 +415,12 @@ function createServer(deps = {}) {
       throw new HttpError(502, 'Scoring failed. Please try again.');
     }
 
-    const counted = limits.checkAndCount(ip);
+    let remainingHeaders;
+    if (pass) {
+      remainingHeaders = { 'X-Pass-Remaining': String(limits.countPass(pass.id).remaining) };
+    } else {
+      remainingHeaders = { 'X-Free-Remaining': String(limits.checkAndCount(ip).remaining) };
+    }
     sendJson(
       res,
       200,
@@ -352,7 +428,7 @@ function createServer(deps = {}) {
         report,
         transcript: { text: transcript.text, durationSec: transcript.durationSec },
       },
-      { 'X-Free-Remaining': String(counted.remaining) },
+      remainingHeaders,
     );
   }
 
@@ -441,6 +517,10 @@ function createServer(deps = {}) {
     if (pathname === '/api/sample-report') {
       if (req.method !== 'GET') return sendError(res, 405, 'Method not allowed', { Allow: 'GET' });
       return handleSample(res);
+    }
+    if (pathname === '/api/pass/check') {
+      if (req.method !== 'POST') return sendError(res, 405, 'Method not allowed', { Allow: 'POST' });
+      return handlePassCheck(req, res);
     }
     if (pathname === '/api/score') {
       if (req.method !== 'POST') return sendError(res, 405, 'Method not allowed', { Allow: 'POST' });

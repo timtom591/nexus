@@ -134,7 +134,7 @@ fieldset.card legend { font-weight: 700; padding: 0 6px; }
 .field:last-child { margin-bottom: 0; }
 .field > label { display: block; font-weight: 600; margin-bottom: 6px; }
 
-select, textarea {
+select, textarea, input[type="text"] {
   width: 100%;
   max-width: 100%;
   font: inherit;
@@ -286,6 +286,24 @@ blockquote {
 }
 
 .sample-answer p { margin: 8px 0 0; }
+
+/* v1.2: season pass and footer links */
+a.btn { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
+
+.message.success { background: var(--surface-2); border: 1px solid var(--good); }
+
+.pass-panel h2 { margin-bottom: 4px; }
+.pass-buy { margin: 12px 0 16px; }
+.pass-buy .hint { margin-top: 8px; }
+.pass-form > label { display: block; font-weight: 600; margin-bottom: 6px; }
+.pass-row { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: stretch; }
+.pass-row input[type="text"] { flex: 1 1 12rem; width: auto; min-width: 0; min-height: 44px; }
+.pass-panel .message { margin-bottom: 0; }
+
+.site-footer p + p { margin-top: 8px; }
+.site-footer a { color: var(--accent); text-decoration: underline; }
+.site-footer a:hover { text-decoration-thickness: 2px; }
+.site-footer p[hidden] { display: none; }
 
 @media (max-width: 400px) {
   h1 { font-size: 1.4rem; }

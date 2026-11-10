@@ -2,6 +2,28 @@
 
 Versions are named `v<major>.<minor>`. The minor number goes up for small changes, the major number for big ones such as new features. Each version has its own branch and git tag.
 
+## v1.2: season pass codes, payment button, privacy and terms pages
+
+What this version is for: let you charge for access without writing any billing code. You take payment with a Stripe Payment Link, then send the buyer a signed code. Still no proof that anyone will pay.
+
+**Works and was verified (demo mode)**
+- Signed pass codes (`server/pass.js`): tamper-proof, with a date expiry. `node scripts/make-pass.js 60 5` prints five codes valid for 60 days. Tampered, expired, wrong-secret and malformed codes were each rejected in a manual end-to-end run.
+- A valid pass skips the per-IP free limit and the global cap, and has its own daily limit (`PASS_DAILY_LIMIT`, default 40). A bad code gets a 401 and never falls back to the free tier.
+- Free limit is now 1 answer a day when real keys are set, 5 in demo mode.
+- Pass panel and "Get a season pass" button in the page. The button appears only when `PAYMENT_LINK_URL` is set to an `https://` link.
+- Draft privacy notice and terms pages, plus `docs/legal-notes.md` and `docs/launch-checklist.md`. They are drafts and not legal advice.
+- 129 tests pass.
+
+**Still unverified**
+- Everything that needs API keys, as in v1.1.
+- The browser flow, including the pass panel. Nothing has been opened in a browser.
+- The legal pages have not been reviewed by anyone qualified.
+
+**Needed from you before charging anyone**
+1. Work through `docs/launch-checklist.md`.
+2. Set `CONTACT_EMAIL`, `PASS_SECRET` and `PAYMENT_LINK_URL`.
+3. Have someone qualified look over the privacy and terms pages.
+
 ## v1.1: harder to fool, cheaper to run safely, ready for a first real test
 
 What this version is for: close the gaps the council found, so the first real recordings can be run safely and judged fairly. Still no proof that anyone will pay.

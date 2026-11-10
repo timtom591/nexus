@@ -1,0 +1,29 @@
+# Handoff
+
+Read this first if you are picking the project up in a new session.
+
+## Where things stand
+
+- Versions v1.0, v1.1 and v1.2 are built. Each has a branch `release/vX.Y` and a tag `vX.Y`. Nothing has been pushed to `main`.
+- Everything is verified in demo mode only (no API keys). `node --test` runs the whole suite. Real Whisper, real Anthropic scoring and the browser flow have never been run.
+- The only thing that matters for the business is the 7 Dec 2026 kill rule: about 20 paying users or about 100 repeat users. Track it in `docs/demand-ledger.md`.
+
+## Rules
+
+1. One branch (`release/vX.Y`) and one tag per version. Never push to `main`.
+2. Plan only up to v1.3. v2.0 waits for the 7 Dec result.
+3. Ask the user before anything that spends money, deploys publicly, or contacts other people.
+4. Subagents write code on files they own; the manager verifies by running things, not by trusting the agents' own tests.
+5. Every changelog entry says what was verified, what is still stubbed, and what the user must do.
+
+## What only the user can do
+
+- Create an OpenAI key and an Anthropic key with hard spend caps.
+- Send the first DMs to peers and record results in the ledger.
+- Choose hosting, connect the repo, and paste keys into the host's secret settings.
+- Set `CONTACT_EMAIL`, `PASS_SECRET`, `PAYMENT_LINK_URL`, and have the legal pages reviewed.
+
+## Next
+
+- v1.3: deploy configuration (Dockerfile, Render config, step-by-step instructions). Prepare only; do not deploy.
+- After the first real recordings: fix whatever they show (fluency is the likeliest, because Whisper may drop fillers). Do not plan beyond what real users show.

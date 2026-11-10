@@ -128,6 +128,22 @@ Plain HTML, CSS and JavaScript in `public/`, no build step, no libraries.
 - Whisper is called with a `prompt` that nudges it to keep filler words (um, uh), so fluency counts are not artificially clean.
 - The browser asks for the microphone only when recording starts, not during prep.
 
+## v1.2 additions (season pass, no billing code)
+
+Payment happens outside the app through a Stripe Payment Link. The app only checks signed pass codes.
+
+- Env: `PASS_SECRET` (HMAC key; if unset, passes are disabled), `PAYMENT_LINK_URL` (optional), `PRICE_LABEL` (default `£15`), `CONTACT_EMAIL` (optional), `PASS_DAILY_LIMIT` (default 40 scored answers per pass per UTC day), `FREE_DAILY_LIMIT` default becomes 1 when real keys are set and stays 5 in demo mode (no keys).
+- Pass code format: `NX1-<payload>.<sig>` where payload is base64url JSON `{ "id": string, "exp": "YYYY-MM-DD" }` and sig is the first 22 characters of base64url HMAC-SHA256 of the payload string with `PASS_SECRET`. `server/pass.js` exports `createPass({ id, exp }, secret) -> string`, `verifyPass(code, secret, now) -> { valid: boolean, id?: string, exp?: string, reason?: "malformed"|"bad-signature"|"expired"|"disabled" }` using constant-time comparison.
+- `scripts/make-pass.js [days=60] [count=1]`: prints `count` new codes valid for `days` days from today (needs `PASS_SECRET` from env or `.env`).
+- `GET /api/config` also returns `passes: { enabled: boolean, paymentUrl: string, priceLabel: string, refundDays: 7 }` and `contactEmail: string` (empty if unset). `paymentUrl` is only returned when it starts with `https://`.
+- `POST /api/pass/check`, JSON `{ code }` -> `{ valid: boolean, expires?: string, remainingToday?: number, reason?: string }`.
+- `POST /api/score` accepts an optional `x-pass-code` header. A valid pass skips the per-IP free limit and the global cap, and is limited instead by `PASS_DAILY_LIMIT` per pass id per UTC day (counted only on successful scoring). An invalid or expired pass code returns 401 `{ error }` and does not fall back to the free tier. Without the header behaviour is unchanged.
+- Never log pass codes.
+
+## Static pages (v1.2)
+
+`public/privacy.html` and `public/terms.html`: plain-language pages in the same visual style, linked from the footer of `public/index.html`. They fetch `/api/config` and put `contactEmail` into a placeholder element. They must say nothing untrue about the product.
+
 ## Rubric (100 points)
 
 STAR 30 (situation and task 6, action 12, result 8, takeaway 4). Answers the question 25 (direct 10, on topic 8, complete 7). Fluency 15 (computed in code). Values fit 15. Role fit 15.

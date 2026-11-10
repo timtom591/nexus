@@ -1,0 +1,83 @@
+# Legal notes for the founder
+
+This is a checklist of things to check, not legal advice. I am not a lawyer and neither is the tool that drafted the pages. Rules change and details matter, so verify each point with the official source or a person who is qualified.
+
+## What the two pages assume
+
+`public/privacy.html` and `public/terms.html` are drafts. They assume exactly this, so change the pages if any of it stops being true:
+
+- You are one individual in the UK, not a company.
+- Audio is recorded in the browser, held in memory for one request, sent to OpenAI (Whisper) for transcription, then the transcript, question, example company values and any pasted job description go to Anthropic for scoring. Nothing is stored by the app.
+- Only the transcript text and scores come back to the browser. No accounts, no database, no analytics, no ad tools.
+- IP addresses are held in memory for daily limits only.
+- Payment is a Stripe Payment Link outside the app. The app only checks signed pass codes.
+- Refunds are possible within 7 days. The pass has an expiry date and a per-day answer limit.
+- The lawful basis is consent for audio, legitimate interests for rate limiting, and contract for passes.
+
+If you add anything that stores data (logging transcripts, analytics, a saved history, an email list), update the privacy notice first.
+
+## What only you can fill in
+
+- Your name or trading name. The pages currently say "an individual". Many lawyers would say a trader's name should be given. Decide and add it.
+- A contact email: set `CONTACT_EMAIL` in the environment. Until then both pages show "contact details to be added before launch". Do not launch like that.
+- A postal address, if required. Check whether your situation needs one. Online sellers to consumers generally have to give a geographical address, and a trading name and address may be needed on the checkout. Check the current rules. Do not publish your home address without thinking about it. A mail forwarding or business address is an option.
+- The name of your hosting provider, once chosen, and whether it is outside the UK. Add this to the privacy notice.
+- A last-updated date on both pages.
+- Remove the "Draft: not legal advice" banner only after review.
+
+## ICO data protection fee
+
+Most organisations that process personal data have to pay a data protection fee to the ICO unless an exemption applies. There are exemptions, but they are narrower than people expect. For example, processing only for purely personal or household reasons is exempt, while running a business that handles customers' voice recordings is probably not. Whether you need to pay, and which tier, depends on your situation. As a solo operator the fee is likely to be the lowest tier, but do not rely on that.
+
+How to check: use the ICO's "Do I need to pay a data protection fee?" self-assessment on ico.org.uk. It takes a few minutes and gives you a clear answer. Keep a screenshot of the result. If you do need to pay, register before you start charging.
+
+Separately, you must still follow UK GDPR (a privacy notice, a lawful basis, security) whether or not you pay the fee.
+
+## Trading allowance and registering as a sole trader
+
+The trading allowance is £1,000 of gross income per tax year from trading. Income below this can be tax-free and you do not have to report it, but there are conditions and some cases where it does not apply. If your total trading income goes above £1,000 in a tax year, you generally need to register for Self Assessment as a sole trader and report it. Note it is income (before costs), not profit.
+
+The allowance is one allowance across all your side income, not per project. Check HMRC's guidance on trading income and the trading allowance, and how it works alongside student finance, a part-time job, and other income. When in doubt, register: it is free.
+
+Stripe fees, API costs and hosting costs are expenses, but you cannot count them against the allowance as well as claiming them. You choose one method.
+
+## Processor terms with OpenAI and Anthropic
+
+Both companies receive personal data (a voice recording is personal data, and a transcript of it can be too). Under UK GDPR you need a suitable contract with each processor, normally a data processing addendum (DPA).
+
+Check:
+- Whether each company's API terms include a DPA that applies automatically or that you need to accept or request.
+- How long they keep API inputs and outputs by default, and whether any setting reduces that.
+- Whether API data is used to train their models. The terms of the API tier you use should say. Confirm this rather than assuming.
+- Where data is processed, and what transfer mechanism covers moving it out of the UK.
+- Whether their usage policies restrict anything about your use case.
+
+Update the retention and transfer sentences in the privacy notice to match what they actually say.
+
+## Employers' terms about sharing interview questions
+
+Some employers tell candidates not to share interview questions or assessment content, and some assessment platforms say so in their terms or in the invitation. The app ships generic, non-confidential practice questions and made-up companies, which avoids the problem. Risks to check:
+
+- Do not add real firm questions that came from a candidate's real assessment, unless you know it is allowed.
+- Do not use real firm names or claim a firm's real values, or imply any link with the employer or a platform such as HireVue. The pages say there is no endorsement. Keep it that way.
+- Users can paste a job description. That is usually public, but the terms tell users not to paste confidential material.
+- Trademarks: only name a firm or platform when it is plainly needed and not in a way that suggests a connection.
+
+## Fairness: accents, neurodiversity and disability
+
+- Speech-to-text can make more errors with some accents, speech patterns, stammers and non-native English. That could change the transcript and so the score. The fluency score is based only on timing and a fixed list of filler words, and never judges accent or pronunciation. That is a design choice worth keeping and saying, but it is not a guarantee, because transcription errors still feed in.
+- Pause and pace rules (long pauses, words per minute) can penalise people who need thinking time, people with some neurodivergent conditions, or people with a speech difference. Consider whether to let users switch fluency off or show it separately.
+- Check results with a few testers who have different accents and speaking styles, and record what you find.
+- The terms and the interface already say the score is practice only. Keep that wording. Never sell it as a measure of ability.
+- Under the Equality Act 2010 this is mainly an issue for employers who use screening tools, but the way you describe the product still matters.
+
+## Other things to keep in mind
+
+- Consumer law: for online sales, buyers normally have a 14-day cancellation right for digital content unless they agree to start immediately and acknowledge losing it. Your 7-day refund wording is an offer, not a replacement for those rights. Check what the Payment Link needs to say and whether the checkout needs a consent box. The terms say statutory rights are not affected.
+- Children: the tool is aimed at university students and adults. If under-18s might use it, think about consent and age wording.
+- Security: keep keys out of git, keep `.env` private, and make sure the host uses HTTPS.
+- Breaches: if something goes wrong that exposes personal data, check the ICO's guidance on reporting. The window is short (72 hours when reportable).
+
+## Before charging real money
+
+Ask a solicitor, or a university legal clinic or student enterprise service, to read the two pages and this list before you charge anyone. Many universities offer free advice for student businesses, and some law schools run clinics. It is cheap compared to getting it wrong. Take this file, both pages and the architecture summary with you.

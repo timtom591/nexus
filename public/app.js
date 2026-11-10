@@ -30,6 +30,12 @@
   };
   var sampleBusy = false;
 
+  // Season pass state. passCode is held in memory; localStorage is only a convenience.
+  var PASS_KEY = 'interview-practice-pass-code';
+  var PASS_CODE_RE = /^[A-Za-z0-9._-]{1,400}$/;
+  var passCode = null;
+  var passSeq = 0; // bumped on every check/remove so stale responses are ignored
+
   function el(tag, opts, children) {
     var node = document.createElement(tag);
     if (opts) {
@@ -146,8 +152,200 @@
     return !!mode && (mode.transcribe === 'mock' || mode.llm === 'mock');
   }
 
+  // ---------- season pass ----------
+  function passesOn() {
+    return !!(config && config.passes && config.passes.enabled === true);
+  }
+
+  function payUrl() {
+    var u = config && config.passes && config.passes.paymentUrl;
+    return (typeof u === 'string' && /^https:\/\//i.test(u)) ? u : '';
+  }
+
+  function readStoredCode() {
+    try {
+      var v = window.localStorage.getItem(PASS_KEY);
+      return (typeof v === 'string' && PASS_CODE_RE.test(v)) ? v : null;
+    } catch (e) { return null; }
+  }
+
+  function storeCode(code) {
+    try {
+      if (code) window.localStorage.setItem(PASS_KEY, code);
+      else window.localStorage.removeItem(PASS_KEY);
+    } catch (e) { /* storage unavailable: the page still works for this visit */ }
+  }
+
+  function setPassStatus(text, kind) {
+    var s = $('pass-status');
+    if (!text) { s.textContent = ''; s.hidden = true; return; }
+    s.className = 'message ' + (kind || 'info');
+    s.textContent = text;
+    s.hidden = false;
+  }
+
+  function formatPassDate(iso) {
+    var s = String(iso || '');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+    try {
+      return new Date(s + 'T00:00:00Z').toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+    } catch (e) { return s; }
+  }
+
+  function passReasonText(reason, saved) {
+    var lead = saved ? 'Your saved pass code ' : 'That pass code ';
+    if (reason === 'expired') return lead + 'has expired.' + (saved ? ' We removed it.' : '');
+    if (reason === 'disabled') return 'Season passes are not available right now.';
+    return saved
+      ? 'Your saved pass code was not recognised, so we removed it.'
+      : 'That pass code was not recognised. Check it for typing mistakes and try again.';
+  }
+
+  function updatePassButtons() {
+    $('btn-pass-remove').hidden = !passCode;
+  }
+
+  function setActivePass(code, body) {
+    passCode = code;
+    storeCode(code);
+    $('pass-code').value = '';
+    var text = 'Pass active until ' + formatPassDate(body.expires);
+    var n = Number(body.remainingToday);
+    if (body.remainingToday != null && Number.isFinite(n)) {
+      text += ', ' + n + (n === 1 ? ' answer' : ' answers') + ' left today';
+    }
+    setPassStatus(text + '.', 'success');
+    updatePassButtons();
+  }
+
+  // Forget the code everywhere. message (optional) is shown in the pass panel.
+  function dropPass(message, kind) {
+    passSeq += 1;
+    passCode = null;
+    storeCode(null);
+    $('btn-pass-use').disabled = false;
+    setPassStatus(message || '', kind || 'info');
+    updatePassButtons();
+  }
+
+  // source: 'manual' (Use code), 'load' (saved code on page load) or 'refresh' (after a scored answer).
+  function checkPass(code, source) {
+    var mySeq = ++passSeq;
+    if (source !== 'refresh') {
+      setPassStatus('Checking your code…', 'info');
+    }
+    if (source === 'manual') $('btn-pass-use').disabled = true;
+
+    return fetch('/api/pass/check', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+      body: JSON.stringify({ code: code })
+    }).then(function (res) {
+      return res.json().catch(function () { return null; }).then(function (body) {
+        return { status: res.status, body: body };
+      });
+    }).then(function (r) {
+      if (mySeq !== passSeq) return;
+      $('btn-pass-use').disabled = false;
+      var b = r.body;
+      if (b && b.valid === true) {
+        setActivePass(code, b);
+        if (source === 'manual') announce($('pass-status').textContent);
+        return;
+      }
+      if (b && b.valid === false) {
+        var msg = passReasonText(b.reason, source !== 'manual');
+        if (source === 'manual') {
+          // Keep what was typed so a typo can be fixed, and keep any earlier active code.
+          setPassStatus(msg, 'error');
+          if (passCode) updatePassButtons();
+        } else {
+          dropPass(msg, 'error');
+        }
+        if (source === 'manual') announce(msg);
+        return;
+      }
+      throw new Error('pass check ' + r.status);
+    }).catch(function () {
+      if (mySeq !== passSeq) return;
+      $('btn-pass-use').disabled = false;
+      if (source === 'manual') {
+        setPassStatus('We could not check that code. Check your connection and try again.', 'error');
+      } else if (source === 'load') {
+        setPassStatus('We could not check your saved pass code just now. It will still be tried when you score an answer.', 'info');
+      }
+    });
+  }
+
+  function onPassSubmit(ev) {
+    ev.preventDefault();
+    var code = $('pass-code').value.trim();
+    if (!code) {
+      setPassStatus('Type or paste your pass code first.', 'error');
+      return;
+    }
+    if (!PASS_CODE_RE.test(code)) {
+      setPassStatus(passReasonText('malformed', false), 'error');
+      return;
+    }
+    checkPass(code, 'manual');
+  }
+
+  function onPassRemove() {
+    $('pass-code').value = '';
+    dropPass('Pass code removed. You are using the free daily limit.', 'info');
+    announce('Pass code removed.');
+  }
+
+  function buildPassPanel() {
+    var on = passesOn();
+    $('pass-panel').hidden = !on;
+    if (!on) {
+      // Passes are off: never send a stored code.
+      passSeq += 1;
+      passCode = null;
+      return;
+    }
+
+    var url = payUrl();
+    $('pass-buy').hidden = !url;
+    if (url) {
+      var label = typeof config.passes.priceLabel === 'string' ? config.passes.priceLabel.trim() : '';
+      var link = $('pass-buy-link');
+      link.href = url;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      link.textContent = 'Get a season pass' + (label ? ' (' + label + ')' : '');
+    }
+
+    if (!passCode) {
+      var stored = readStoredCode();
+      if (stored) {
+        passCode = stored;
+        checkPass(stored, 'load');
+      }
+    }
+    updatePassButtons();
+  }
+
+  function buildFooter() {
+    var email = config && typeof config.contactEmail === 'string' ? config.contactEmail.trim() : '';
+    var p = $('footer-contact');
+    if (!email) { p.hidden = true; return; }
+    var a = $('footer-contact-link');
+    a.textContent = email;
+    if (/^[^\s@<>"'()]+@[^\s@<>"'()]+$/.test(email)) {
+      a.href = 'mailto:' + email;
+    } else {
+      a.removeAttribute('href');
+    }
+    p.hidden = false;
+  }
+
   function buildSetup() {
     $('mode-banner').hidden = !isMock(config.mode);
+    buildPassPanel();
+    buildFooter();
 
     var qSel = $('question');
     qSel.textContent = '';
@@ -464,9 +662,13 @@
 
     var retry = function () { sendPayload(run.id); };
 
+    var headers = { 'Content-Type': 'application/json', 'Accept': 'application/json' };
+    var sentCode = passesOn() && passCode ? passCode : null;
+    if (sentCode) headers['x-pass-code'] = sentCode;
+
     fetch('/api/score', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+      headers: headers,
       body: JSON.stringify(payload),
       signal: ctrl ? ctrl.signal : undefined
     }).then(function (res) {
@@ -481,12 +683,32 @@
       if (r.ok && r.body && r.body.report) {
         run.pendingPayload = null; // audio no longer needed in memory
         renderReport(r.body.report);
+        if (sentCode && sentCode === passCode) checkPass(sentCode, 'refresh'); // update "answers left today"
         return;
       }
       var serverMsg = r.body && typeof r.body.error === 'string' ? r.body.error : '';
-      if (r.status === 429) {
+      if (r.status === 401 && sentCode) {
+        // Keep the recording so it can be sent again without the pass.
+        if (sentCode === passCode) {
+          dropPass('Your saved pass code is no longer valid, so we removed it.', 'error');
+        }
+        showError('Your pass code is no longer valid (it may have expired), so it has been removed. ' +
+          'You can send this recording again as free practice, or go back to the start and enter a different code.',
+        'Send again without a pass', retry);
+      } else if (r.status === 429) {
         run.pendingPayload = null;
-        showError('You have used all your free practice runs for today. Please come back tomorrow.', null, null);
+        var pointer = payUrl()
+          ? ' If you want to keep practising, there is a "Get a season pass" button on the start page.'
+          : '';
+        var limitMsg;
+        if (sentCode) {
+          limitMsg = 'You have used all the answers your pass allows for today. The count resets at midnight UTC, so please come back tomorrow.';
+        } else if (/busy/i.test(serverMsg)) {
+          limitMsg = serverMsg + pointer;
+        } else {
+          limitMsg = 'You have used all your free practice runs for today. Please come back tomorrow.' + pointer;
+        }
+        showError(limitMsg, null, null);
       } else if (r.status === 413) {
         run.pendingPayload = null;
         showError('That recording was too large to send. Please try a shorter answer.', 'Record again', beginSession);
@@ -712,6 +934,8 @@
     $('btn-reload').addEventListener('click', loadConfig);
     $('btn-sample').addEventListener('click', showSample);
     $('btn-sample-back').addEventListener('click', goSetup);
+    $('pass-form').addEventListener('submit', onPassSubmit);
+    $('btn-pass-remove').addEventListener('click', onPassRemove);
 
     $('btn-skip-prep').addEventListener('click', function () { startRecording(run.id); });
     $('btn-cancel-prep').addEventListener('click', goSetup);

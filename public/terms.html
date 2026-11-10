@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Terms of use</title>
+  <link rel="stylesheet" href="/styles.css">
+  <style>
+    .legal h2 { margin: 28px 0 8px; }
+    .legal p, .legal ul { margin: 8px 0; }
+    .legal ul { padding-left: 1.3rem; }
+    .legal li { margin-bottom: 6px; }
+    .legal a, .site-header a { color: var(--accent); }
+    .back { display: inline-block; margin-top: 4px; min-height: 44px; line-height: 44px; font-weight: 600; }
+    .draft { margin: 0 0 16px; font-weight: 700; }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap">
+      <p class="brand"><a class="back" href="/">&larr; Back to interview practice</a></p>
+    </div>
+  </header>
+
+  <main class="wrap legal">
+    <p class="banner draft">Draft: not legal advice, review before launch</p>
+
+    <h1>Terms of use</h1>
+    <p class="lead">Short and plain. By using this tool you agree to these terms.</p>
+
+    <h2>What this is</h2>
+    <p>This is a practice tool for one-way video interview answers. You record an answer out loud and get feedback and a score. It is practice feedback only.</p>
+    <p>Contact: <span id="contact">contact details to be added before launch</span></p>
+
+    <h2>No guarantees</h2>
+    <ul>
+      <li>The score is not a prediction. A high score does not mean you will pass a real screening, get an interview, or get a job. A low score does not mean you will fail.</li>
+      <li>The tool is not endorsed by, or connected to, any employer or any interview platform, including HireVue. The example companies and their values are made up.</li>
+      <li>Marking is partly done by an AI model and can be wrong or inconsistent. Treat it as one opinion to think about, not as the truth.</li>
+      <li>The service is provided as it is. It may be slow, change, or be unavailable.</li>
+    </ul>
+
+    <h2>Free use and fair use</h2>
+    <p>You can try the tool for free, with a small limit on answers scored per day. Please use it fairly: do not try to get around the limits, overload the service, or attack it. Do not paste instructions into your answer to change your score. They will not work, and they may be flagged.</p>
+
+    <h2>The pass</h2>
+    <ul>
+      <li>A pass is one payment, made through Stripe, for a code that unlocks more practice.</li>
+      <li>It is valid until the expiry date shown when you check it. After that date it stops working.</li>
+      <li>Each pass has a limit on answers scored per day. The limit is shown in the app and may be adjusted to keep the service fair.</li>
+      <li>A pass is for one person. Please do not share or resell your code.</li>
+      <li>The price shown at checkout is the price you pay.</li>
+    </ul>
+
+    <h2>Refunds</h2>
+    <p>If you are not happy, ask for a refund within 7 days of buying your pass and you will get your money back. Email the contact address above and include the email you paid with. After 7 days, refunds are at the operator's discretion, except where the law says otherwise. This does not affect your legal rights.</p>
+
+    <h2>Acceptable use</h2>
+    <ul>
+      <li>Only record yourself. Do not record or upload other people's voices.</li>
+      <li>Do not share confidential employer interview material, such as real interview questions you were told to keep private, test papers, or internal documents. Check the rules from the employer you are applying to.</li>
+      <li>Do not put anything unlawful, abusive or sensitive about other people in your answer or job description.</li>
+      <li>Use the tool for your own practice, not to cheat in a live assessment. Many employers do not allow help during real interviews.</li>
+    </ul>
+
+    <h2>Your data</h2>
+    <p>How your audio and text are handled is explained in the <a href="/privacy.html">privacy notice</a>. In short: audio is discarded after transcription, and the app does not store your transcript or scores.</p>
+
+    <h2>Limit of liability</h2>
+    <p>The operator is not responsible for decisions you make because of the score, or for losing an opportunity. The operator is also not responsible for losses that were not reasonably foreseeable, or for the tool being unavailable. If something goes wrong with the service, the most the operator will be liable for is the price you paid for your pass. Nothing in these terms removes liability that cannot lawfully be limited, such as for death or personal injury caused by negligence, or for fraud, and nothing here affects your statutory consumer rights.</p>
+
+    <h2>Changes and law</h2>
+    <p>These terms may be updated, with the new version posted here. They are governed by the law of England and Wales (or Scotland or Northern Ireland, if you live there and the law gives you that right), and disputes go to the courts there.</p>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <p><a href="/">Interview practice</a> &middot; <a href="/privacy.html">Privacy notice</a></p>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      var el = document.getElementById('contact');
+      fetch('/api/config').then(function (r) { return r.json(); }).then(function (c) {
+        var email = c && typeof c.contactEmail === 'string' ? c.contactEmail.trim() : '';
+        if (!email) return;
+        var a = document.createElement('a');
+        a.href = 'mailto:' + email;
+        a.textContent = email;
+        el.textContent = '';
+        el.appendChild(a);
+      }).catch(function () {});
+    })();
+  </script>
+</body>
+</html>
