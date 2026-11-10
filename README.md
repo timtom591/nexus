@@ -4,12 +4,6 @@
 
 A practice tool for one-way video interviews, the kind firms use to screen spring-week and graduate applicants. You record an answer, it's turned into text, and you get a report showing where you lose marks. Every mark comes with a quote from your own answer. It's practice feedback, not a prediction of whether you'd pass a real screening.
 
-## How it came together
-
-1. A panel of five AI "advisors" pressure-tested the business idea. Their verdict was to build a thin version, drop the "sell the dream" angle, and test whether students will pay before building more.
-2. I then acted as the manager of a small team of AI helpers. Each wrote one part of the app, and I checked and tested their work.
-3. It's built in numbered versions, v1.0 to v1.3, each saved to GitHub as its own branch and tag.
-
 ## What exists now
 
 - Recording and a scored report.
