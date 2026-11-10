@@ -2,6 +2,22 @@
 
 Versions are named `v<major>.<minor>`. The minor number goes up for small changes, the major number for big ones such as new features. Each version has its own branch and git tag.
 
+## v2.3: anonymous repeat-use counter
+
+What this version is for: half of the 7 Dec kill rule is "about 100 repeat users", and nothing measured it. This counts repeat use without storing anything about people.
+
+**Added**
+- The browser sends `attempt` with each answer: 1 for the first answer in this page visit, 2 for the second, and so on. It lives in one page variable, resets on reload and is never written to browser storage.
+- `server/usage.js` keeps four running totals in memory: answers scored, first answers, repeat answers, and repeat visits (visits that scored a second answer), plus `unknown` for requests without the number. No IP address, pass id, question, transcript, score or per-answer timestamp is kept. It counts only after a successful scoring.
+- `GET /api/stats` returns the totals for the owner. It needs `Authorization: Bearer <STATS_TOKEN>`; with no token set (or one under 16 characters) the endpoint answers 404, the same as an unknown path. The check runs in constant time.
+- The privacy page lists the totals under what is kept. `docs/demand-ledger.md` says how to copy `repeatVisits` into the "Repeat users" column, and `.env.example` and `docs/deploy.md` mention `STATS_TOKEN`.
+
+**What the number means:** a rough lower bound. It sees people who scored a second answer in the same visit. People who come back another day, or reload between answers, are not linked, on purpose. Totals reset when the server restarts, so add them up week by week.
+
+**Verified (demo mode):** in Chromium with a fake microphone, two answers sent attempts 1 and 2 and `/api/stats` showed one repeat visit; without the token it returned 404. 6 new tests in `test/usage.test.js`; the existing privacy scan still passes.
+
+**Still unverified:** a real phone and the hosted server.
+
 ## v2.2: variance kit
 
 What this version is for: the retry coach (v2.0) can only be trusted if we know how much a score moves when the answer has not changed. The consistency check could not measure that on a real answer: it only scored a built-in sample and never read `.env`, so it always ran in demo mode, and step 4 of the real-test checklist could not be done.

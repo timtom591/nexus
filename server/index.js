@@ -3,7 +3,9 @@
 const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
+const crypto = require('node:crypto');
 const { verifyPass } = require('./pass');
+const { parseAttempt, MAX_ATTEMPT } = require('./usage');
 
 const ROOT = path.resolve(__dirname, '..');
 const PUBLIC_DIR = path.join(ROOT, 'public');
@@ -198,6 +200,22 @@ function readAudioLimits() {
 // ---- server ----
 
 // deps (all optional): { transcribe, callLLM, scoreAnswer, questions, companies, limits, publicDir }
+const STATS_NOTE =
+  'In-memory totals since the last server restart. repeatVisits counts page visits that scored a second ' +
+  'answer; people who come back on another day are not linked, on purpose.';
+
+// Bearer token check for /api/stats, in constant time. False when STATS_TOKEN is unset or short.
+function statsTokenOk(req) {
+  const expected = String(process.env.STATS_TOKEN || '').trim();
+  if (expected.length < 16) return false;
+  const header = String(req.headers.authorization || '');
+  const m = /^Bearer\s+(.+)$/i.exec(header);
+  if (!m) return false;
+  const a = crypto.createHash('sha256').update(m[1].trim()).digest();
+  const b = crypto.createHash('sha256').update(expected).digest();
+  return crypto.timingSafeEqual(a, b);
+}
+
 function createServer(deps = {}) {
   const getTranscribe = lazy(() => deps.transcribe || require('./providers/transcribe').transcribe);
   const getLLM = lazy(() => deps.callLLM || require('./providers/llm').callLLM);
@@ -205,6 +223,7 @@ function createServer(deps = {}) {
   const getQuestions = lazy(() => deps.questions || loadJsonFile('questions.json'));
   const getCompanies = lazy(() => deps.companies || loadJsonFile('companies.json'));
   const getLimits = lazy(() => deps.limits || require('./limits'));
+  const getUsage = lazy(() => deps.usage || require('./usage'));
   const publicDir = path.resolve(deps.publicDir || PUBLIC_DIR);
 
   function modes() {
@@ -317,7 +336,10 @@ function createServer(deps = {}) {
       companyId = body.companyId;
     }
 
-    return { questionText: body.question.trim(), companyId, jobDescription, audio, mimeType, limitSec };
+    const attempt = parseAttempt(body.attempt);
+    if (attempt === undefined) throw new HttpError(400, `attempt must be a whole number from 1 to ${MAX_ATTEMPT}`);
+
+    return { questionText: body.question.trim(), companyId, jobDescription, audio, mimeType, limitSec, attempt };
   }
 
   function resolveQuestion(text) {
@@ -448,6 +470,8 @@ function createServer(deps = {}) {
     } else {
       remainingHeaders = { 'X-Free-Remaining': String(limits.checkAndCount(ip).remaining) };
     }
+    // Anonymous repeat-use count: one small number, no identifiers (see server/usage.js).
+    getUsage().record(input.attempt);
     sendJson(
       res,
       200,
@@ -552,6 +576,12 @@ function createServer(deps = {}) {
     if (pathname === '/api/score') {
       if (req.method !== 'POST') return sendError(res, 405, 'Method not allowed', { Allow: 'POST' });
       return handleScore(req, res);
+    }
+    if (pathname === '/api/stats') {
+      // Owner-only. Without STATS_TOKEN set the endpoint does not exist.
+      if (!statsTokenOk(req)) return sendError(res, 404, 'Not found');
+      if (req.method !== 'GET') return sendError(res, 405, 'Method not allowed', { Allow: 'GET' });
+      return sendJson(res, 200, { ...getUsage().snapshot(), note: STATS_NOTE }, { 'Cache-Control': 'no-store' });
     }
     if (pathname.startsWith('/api/')) return sendError(res, 404, 'Not found');
     return serveStatic(req, res, rawPath.startsWith('/') ? rawPath : pathname);

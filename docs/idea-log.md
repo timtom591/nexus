@@ -15,4 +15,4 @@ Council verdict: build the pilot tracker, a cut-down privacy check, and a reduce
 | 6 | Shareable answer card | Deferred | Risks an unvalidated score becoming a screenshot claim. Revisit only if demand is proven. |
 | 2 | Rehearsal sheet | Rejected | Generic content, no evidence it helps, clutters the prep screen. |
 
-Carried forward to the next round: how to count repeat users without storing anything about people (an anonymous in-memory counter, no identifiers), and measuring score variance with a real key.
+Carried forward to the next round: how to count repeat users without storing anything about people (an anonymous in-memory counter, no identifiers), and measuring score variance with a real key. The counter shipped in v2.3 and the variance kit in v2.2; the real-key variance run is still to do.

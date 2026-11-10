@@ -27,7 +27,9 @@ What Claude is doing in the current build session, newest first. Each version al
 
 **10 Nov 2026**
 
-- **In progress, v2.3: anonymous repeat-use counter.** An in-memory count of second and later attempts, with no names, IP addresses or other identifiers stored. It measures the "100 repeat users" half of the 7 Dec kill rule. Carried forward from round 1 of the idea log.
+- **Next: bring `docs/HANDOFF.md` up to date** (it still describes v1.6).
+- **Done, v2.3: anonymous repeat-use counter.** The browser now sends one number with each answer: which answer this is in the current page visit. The server keeps four running totals (answers scored, first answers, repeat answers, visits that came back for a second answer) and nothing else, in memory only. You read them at `/api/stats` with a private `STATS_TOKEN`; without the token the endpoint doesn't exist. `docs/demand-ledger.md` explains how to copy the number into the "Repeat users" column. It undercounts people who return on another day, on purpose. Checked in a real browser in demo mode: two answers sent attempts 1 and 2, and the counter showed one repeat visit.
+- **Session note.** Two Claude sessions were building at once; the other one was stopped after it pushed v2.2, and this session carried on from there.
 - **Done, v2.2: variance kit.** `node scripts/consistency.js 5 --file <your answer>` now scores your own typed answer or voice note several times, reads keys from `.env`, shows how much each part moves, and says whether the retry panel's "similar" setting is wide enough. The pass mark is now 6 points (±3), matching the 4-week plan. Only tested in demo mode, where scores never move.
 - **Done, v2.1: this work log.** Documentation only; no code changed. The commit is on GitHub, but this session can't push git tags (the connection blocks them), so the `v2.1` and later tags exist only locally for now. Run `git push origin --tags` from your own computer to publish them.
 - **Picked up the project** from v2.0 (retry coach). All 337 tests pass. Found that `docs/HANDOFF.md` still describes v1.6 and will update it at the end of the session.

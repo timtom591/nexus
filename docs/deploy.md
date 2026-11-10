@@ -56,7 +56,7 @@ Other Docker hosts: point them at the `Dockerfile`, set the same env vars, set t
 | `GLOBAL_DAILY_LIMIT` | Total free answers across everyone per day. Defaults to 200. Your main cost brake. |
 | `TRUST_PROXY` | Already `1` in `render.yaml` and the Dockerfile. Makes the free limit use the real visitor address, not the host's. |
 
-Optional: `PRICE_LABEL`, `PASS_DAILY_LIMIT`, `ANTHROPIC_MODEL`, `MAX_AUDIO_BYTES`, `MIN_AUDIO_SEC`, `MAX_AUDIO_SEC`. See `.env.example`.
+Optional: `STATS_TOKEN` (turns on the owner-only `/api/stats` counter; see `docs/demand-ledger.md`), `PRICE_LABEL`, `PASS_DAILY_LIMIT`, `ANTHROPIC_MODEL`, `MAX_AUDIO_BYTES`, `MIN_AUDIO_SEC`, `MAX_AUDIO_SEC`. See `.env.example`.
 
 ## 7. Make pass codes against the production secret
 

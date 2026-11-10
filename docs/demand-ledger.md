@@ -11,6 +11,16 @@ Kill rule: about 20 paying users, or about 100 repeat users, by 7 Dec 2026.
 | 24 Nov | | | | | | | |
 | 1 Dec | | | | | | | |
 
+## Filling in "Repeat users" once the site is online
+
+Set `STATS_TOKEN` on the host (see `.env.example`), then once a week run:
+
+```
+curl -H "Authorization: Bearer YOUR_STATS_TOKEN" https://YOUR-SITE/api/stats
+```
+
+Copy `repeatVisits` into the "Repeat users" column, and add it to last week's figure if the server restarted in between (the `since` field shows when the count started). It is a rough count: it only sees people who scored a second answer in the same visit. People who come back on another day are not linked, on purpose, so the true number is likely higher. Before the site is online, count repeat users by hand from the pilot tracker instead.
+
 ## Questions the first real testers must answer
 
 - Did the report feel fair and useful, or did the score feel arbitrary?

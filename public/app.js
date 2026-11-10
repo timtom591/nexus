@@ -43,6 +43,11 @@
   // another question, or reloads the page.
   var lastAttempt = null; // { questionId, report } | null
 
+  // Anonymous repeat-use count: how many real answers this page visit has scored. Sent to the
+  // server as one number ("attempt") so it can count visits that came back for a second go. Held
+  // in this variable only, so it resets on reload. No identifier is sent with it.
+  var scoredThisVisit = 0;
+
   // Season pass state. passCode is held in memory; localStorage is only a convenience.
   var PASS_KEY = 'interview-practice-pass-code';
   var PASS_CODE_RE = /^[A-Za-z0-9._-]{1,400}$/;
@@ -710,7 +715,8 @@
         jobDescription: selection.jobDescription || undefined,
         audioBase64: b64,
         mimeType: baseType,
-        limitSec: limitSec
+        limitSec: limitSec,
+        attempt: scoredThisVisit + 1
       };
       sendPayload(myId);
     }).catch(function () {
@@ -976,6 +982,7 @@
     body.textContent = '';
     setReportMode(isSample);
     var cmp = isSample ? null : takeComparison(report);
+    if (!isSample) scoredThisVisit++;
 
     if (isSample && opts.transcript && typeof opts.transcript.text === 'string' && opts.transcript.text) {
       var ans = el('section', { className: 'card sample-answer' }, [el('h2', { text: 'The sample answer' })]);
