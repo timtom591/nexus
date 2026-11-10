@@ -2,6 +2,10 @@
 
 Versions are named `v<major>.<minor>`. The minor number goes up for small changes, the major number for big ones such as new features. Each version has its own branch and git tag.
 
+## v2.4: handoff notes up to date
+
+Documentation only. `docs/HANDOFF.md` still described v1.6. It now covers v1.0 to v2.3 with a table of what exists and where, the rule of one session at a time (two sessions both built a v2.2 on 10 Nov), and the fact that cloud sessions cannot push git tags, so tags from v2.1 onwards must be published from the user's computer. The README work log is updated. No code changed; 350 tests pass.
+
 ## v2.3: anonymous repeat-use counter
 
 What this version is for: half of the 7 Dec kill rule is "about 100 repeat users", and nothing measured it. This counts repeat use without storing anything about people.

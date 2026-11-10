@@ -27,7 +27,8 @@ What Claude is doing in the current build session, newest first. Each version al
 
 **10 Nov 2026**
 
-- **Next: bring `docs/HANDOFF.md` up to date** (it still describes v1.6).
+- **Done, v2.4: handoff notes brought up to date.** `docs/HANDOFF.md` described v1.6; it now covers v2.3, lists what exists and where, explains that cloud sessions can't push tags, and warns against two sessions building at once. Documentation only.
+- **Stopped here.** Nothing else is worth building until real evidence arrives: a real-key variance run, the first peer DMs, and the 7 Dec numbers.
 - **Done, v2.3: anonymous repeat-use counter.** The browser now sends one number with each answer: which answer this is in the current page visit. The server keeps four running totals (answers scored, first answers, repeat answers, visits that came back for a second answer) and nothing else, in memory only. You read them at `/api/stats` with a private `STATS_TOKEN`; without the token the endpoint doesn't exist. `docs/demand-ledger.md` explains how to copy the number into the "Repeat users" column. It undercounts people who return on another day, on purpose. Checked in a real browser in demo mode: two answers sent attempts 1 and 2, and the counter showed one repeat visit.
 - **Session note.** Two Claude sessions were building at once; the other one was stopped after it pushed v2.2, and this session carried on from there.
 - **Done, v2.2: variance kit.** `node scripts/consistency.js 5 --file <your answer>` now scores your own typed answer or voice note several times, reads keys from `.env`, shows how much each part moves, and says whether the retry panel's "similar" setting is wide enough. The pass mark is now 6 points (±3), matching the 4-week plan. Only tested in demo mode, where scores never move.

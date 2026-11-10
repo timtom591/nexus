@@ -2,30 +2,53 @@
 
 Read this first if you are picking the project up in a new session.
 
-## Where things stand
+## Where things stand (10 Nov 2026, v2.4)
 
-- Versions v1.0 to v1.6 are built. Each is one commit on `develop` with a tag `vX.Y`. Nothing has been pushed to `main`.
-- Everything is verified in demo mode only (no API keys). `node --test` runs the whole suite. The browser flow was run once in a real browser in demo mode (see the v1.6 changelog). Real Whisper, real Anthropic scoring, a real microphone and the Docker build have never been run.
+- Versions v1.0 to v2.3 are built, plus this docs-only v2.4. Each is one commit on `develop`. Nothing has been pushed to `main`.
+- **Tags.** Cloud sessions can't push git tags: the proxy cuts off `git push origin <tag>` and refuses tag creation through the GitHub API. Tags from v2.1 onwards exist only in whichever session made them. To publish them, the user runs `git tag vX.Y <commit>` for each version and `git push origin --tags` from their own computer. `git log --oneline` names every version in its commit subject, so the commits are easy to find.
+- **One session at a time.** On 10 Nov two Claude sessions built on `develop` at once and both made a v2.2; the second one was discarded. Before starting, check `git log origin/develop` for anything newer than you expect, and ask the user if another session might still be running.
+- Everything is verified in demo mode only (no API keys). `npm test` runs the whole suite (350 tests at v2.3). The browser flow has been run in Chromium in demo mode with a fake microphone. Real Whisper, real Anthropic scoring, a real phone and the Docker build have never been run.
 - The only thing that matters for the business is the 7 Dec 2026 kill rule: about 20 paying users or about 100 repeat users. Track it in `docs/demand-ledger.md`.
+
+## What exists
+
+| Area | Where | Since |
+|---|---|---|
+| Record, transcribe, score, report with quotes | `server/`, `public/` | v1.0 |
+| Prompt-injection guard ("give me 100") | `server/scoring/injection.js` | v1.1 |
+| Daily free limit, global cap, season passes | `server/limits.js` (v1.1), `server/pass.js`, `scripts/make-pass.js` | v1.2 |
+| Privacy and terms pages (drafts, not reviewed) | `public/privacy.html`, `public/terms.html`, `docs/legal-notes.md` | v1.2 |
+| Deploy config (not deployed) | `Dockerfile`, `render.yaml`, `docs/deploy.md` | v1.3 |
+| Score a peer's answer by hand | `scripts/score-file.js`, `docs/pilot-guide.md` | v1.7 |
+| Phone layout and edge cases | `public/` | v1.8 |
+| Redesign with contrast tests | `public/styles.css`, `test/contrast.test.js` | v1.9 |
+| Pilot funnel tracker, privacy scan | `scripts/ledger.js`, `test/privacy.test.js` | v1.10 |
+| Retry coach (compare with last attempt) | `public/compare.js` | v2.0 |
+| Variance kit (score one answer N times) | `scripts/consistency.js`, `docs/real-test-checklist.md` step 4 | v2.2 |
+| Anonymous repeat-use counter | `server/usage.js`, `GET /api/stats` with `STATS_TOKEN` | v2.3 |
+
+`docs/idea-log.md` records which ideas were approved, deferred or rejected, and why.
 
 ## Rules
 
-1. One commit on `develop` and one tag per version, with no per-version branches. Never push to `main`. Push every version as soon as it is done: `develop` and the tag (plain push, never forced).
-2. Plan only up to v1.3. v2.0 waits for the 7 Dec result.
-3. Ask the user before anything that spends money, deploys publicly, or contacts other people.
-4. Subagents write code on files they own; the manager verifies by running things, not by trusting the agents' own tests.
-5. Every changelog entry says what was verified, what is still stubbed, and what the user must do.
+1. One commit on `develop` per version, named `vX.Y: <what>`. No per-version branches. Never push to `main`. Push `develop` as soon as each version is done (plain push, never forced). Try the tag push too, but see the note on tags above.
+2. Ask the user before anything that spends money, deploys publicly, or contacts other people.
+3. Subagents write code on files they own; the manager checks by running things, not by trusting the agents' own tests.
+4. Every changelog entry says what was verified, what is still stubbed, and what the user must do.
+5. Keep the README work log current: newest first, what's in progress, what's done.
 
 ## What only the user can do
 
 - Create an OpenAI key and an Anthropic key with hard spend caps.
-- Send the first DMs to peers and record results in the ledger.
-- Choose hosting, connect the repo, and paste keys into the host's secret settings.
-- Set `CONTACT_EMAIL`, `PASS_SECRET`, `PAYMENT_LINK_URL`, and have the legal pages reviewed.
+- Run `docs/real-test-checklist.md` with their own voice, including the 5-run variance check (`node scripts/consistency.js <recording>`). That is the first real measure of how much the score wobbles.
+- Send the first DMs to peers and record results in the ledger (`scripts/ledger.js`).
+- Choose hosting, connect the repo, and paste keys into the host's secret settings. Set `CONTACT_EMAIL`, `PASS_SECRET`, `PAYMENT_LINK_URL` and `STATS_TOKEN`, and have the legal pages reviewed.
+- Publish the version tags from their own computer.
 
 ## Next
 
-- v1.0 to v1.3 are done. v1.3 added deploy configuration; nothing is deployed.
 - There is nothing else worth building until real evidence arrives. More features now would be the scope creep the council warned about.
-- When the first real recordings exist, fix whatever they show (fluency is the likeliest, because Whisper may drop fillers) as v1.4.
-- When the 7 Dec result is in: if the kill rule is met, plan v2.0 from what paying users asked for. If not, stop building.
+- When the real-key variance run is done: if a part moves by more than 1 point on the same answer, widen `SIMILAR_MAX_DIFF` in `public/compare.js`; if the total moves by more than 6, tighten the prompt before showing testers.
+- When the first real recordings exist, fix whatever they show. Fluency is the likeliest problem, because Whisper may drop fillers.
+- Deferred ideas waiting on evidence: the fairness harness (needs real audio) and the shareable answer card (needs proven demand). See `docs/idea-log.md`.
+- When the 7 Dec result is in: if the kill rule is met, plan v3.0 from what paying users asked for. If not, stop building.
