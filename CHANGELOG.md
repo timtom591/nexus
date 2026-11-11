@@ -2,6 +2,21 @@
 
 Versions are named `v<major>.<minor>`. The minor number goes up for small changes, the major number for big ones such as new features. Each version has its own branch and git tag.
 
+## v5.1: match your interview's timings
+
+Round 7, candidate 2, approved by all three advisors in a reduced form (`docs/idea-log.md`). The app always used 30 seconds to prepare and 2 minutes to answer, though interview invitations differ and the server already accepted other answer times.
+
+**Added**
+- "Time to answer": 1 minute, 1 minute 30 seconds or 2 minutes. "Time to prepare": 30 seconds or 1 minute. The defaults are the old fixed values, so nothing changes unless you pick.
+- The countdowns, the automatic stop and the `limitSec` sent with the answer all follow the choice. The page only accepts the listed values.
+- The hint says fluency marks look at how much of the answer time you used, because that mark follows the choice: 50 seconds of speech is fine in a 1-minute slot and loses 2 points in a 2-minute one.
+
+**Verified:** 4 new tests in `test/timings.test.js`, including the fluency effect; 549 tests pass.
+
+**Not checked in a browser:** this machine was short of memory, so the demo server was not started for this version. The change is two dropdowns and two lines that read them.
+
+**Not built, on the council's advice:** a 3-minute answer. The server refuses anything over 160 seconds, and it does so after the transcription has been paid for. No prep time at all was also left out.
+
 ## v5.0: visual redesign
 
 The founder chose a reference landing page as the style template. A builder restyled the app in that language, and the manager checked the result in the browser.

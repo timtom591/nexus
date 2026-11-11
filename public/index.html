@@ -97,6 +97,24 @@
               </div>
 
               <div class="field">
+                <label for="answer-time">Time to answer</label>
+                <select id="answer-time" aria-describedby="timing-hint">
+                  <option value="60">1 minute</option>
+                  <option value="90">1 minute 30 seconds</option>
+                  <option value="120" selected>2 minutes</option>
+                </select>
+              </div>
+
+              <div class="field">
+                <label for="prep-time">Time to prepare</label>
+                <select id="prep-time" aria-describedby="timing-hint">
+                  <option value="30" selected>30 seconds</option>
+                  <option value="60">1 minute</option>
+                </select>
+                <p id="timing-hint" class="hint">Set these to match your interview invitation if it gives timings. Fluency marks look at how much of the answer time you used.</p>
+              </div>
+
+              <div class="field">
                 <label for="jd">Job description (optional)</label>
                 <textarea id="jd" rows="4" maxlength="6000" placeholder="Paste the role description here to check role fit."></textarea>
               </div>

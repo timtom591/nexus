@@ -98,3 +98,17 @@ Three advisors (a contrarian, an executor and a risk and privacy officer) judged
 Gating: the free report stays complete. Nothing in this round is pass-only; the pass still buys volume, and these features are what make the volume worth having. Revisit gating when the mock set is built.
 
 Still for the founder: #1 and #6 change the scoring prompt, so the 5-run consistency check must be run again with a real key afterwards.
+
+## Round 7 (11 Nov 2026): what still stands between the free report and £15
+
+Everything round 6 approved is built (v3.0 to v4.2), and the redesign is v5.0. The idea agent read the v5.0 code and named three gaps: no rehearsal of the real multi-question format, fixed timings although the server already accepts others, and motivation and situational questions marked as past-experience stories. Three advisors (a contrarian, an executor and a risk and privacy officer) judged five candidates. The manager decided as chairman.
+
+| # | Idea | Verdict | Reason |
+|---|---|---|---|
+| 2 | Match your interview's timings | Approved, reduced (v5.1) | All three. Answer time 60, 90 or 120 seconds, prep 30 or 60. Cut: 180 seconds, because the server refuses anything over 160 seconds after transcription is paid for, and it would cost about half as much again. Cut: no prep at all. The contrarian caught that fluency's "time used" mark follows the choice, so the page says so. |
+| 4 | Listen back to your answer | Approved, 2 to 1 (v5.2) | The executor and the risk officer approved; the contrarian called it padding a voice memo does for free. Conditions: exactly `media-src 'self' blob:` added to the security policy and nothing else, the recording never uploaded again or stored, the player hidden if the phone cannot play it, the privacy page updated. |
+| 3 | Mark motivation and situational questions as what they are | Approved, reduced (v5.3) | Split. Two approved new marking anchors; the risk officer deferred them, because a second unvalidated prompt change would muddy the first real-key check. Decision: honest labels on the report now, with the prompt byte-identical. New anchors wait for the real-key consistency run. |
+| 1 | Mock interview set | Approved, reduced, 2 to 1 (v6.0) | The only idea that makes the pass itself the product. Fixed at three questions, each scored as soon as it is recorded, reports held back until the end, strictly one request at a time, at least three answers left before it starts, a summary with no total. Pass-only in practice. The executor deferred it as the largest change to the recording code. Not to be sold or run with keys until one real three-answer set has been run and its cost and wait measured. |
+| 5 | Session sheet | Rejected as specified | It repeats the report download, and a free visitor never reaches two answers. A single download of all three reports is folded into the mock set. |
+
+The contrarian's warning stands above all of these: the kill date is under four weeks away and no real-key run has happened. That run costs money, so it is the founder's to start.

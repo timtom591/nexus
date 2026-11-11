@@ -14,6 +14,7 @@ A practice tool for one-way video interviews, the kind firms use to screen sprin
 - Your own question and your own values, so practice can match the firm you are applying to.
 - Your transcript on the report, with Copy and Download.
 - A tighter version of your own answer, and a suggested question to practise next.
+- Answer and prep times you can set to match your interview.
 
 ## Plan (shareable)
 
@@ -28,6 +29,9 @@ The link opens only for people the owner has shared the document with. For a Goo
 What Claude is doing in the current build session, newest first. Each version also has a full entry in `CHANGELOG.md`.
 
 **11 Nov 2026**
+
+- **Next: v5.2 listen back to your answer, v5.3 honest labels for motivation and situational questions, v6.0 a three-question mock interview for pass holders.** Round 7 of the council approved these (`docs/idea-log.md`). The mock interview must not be sold until you have run one real three-answer set.
+- **Done, v5.1: match your interview's timings.** Pick 1 minute, 1 minute 30 seconds or 2 minutes to answer, and 30 seconds or 1 minute to prepare. Not checked in a browser: the machine was short of memory.
 
 - **Done, v3.1: keep your report.** Your report now shows what you said, and has Copy report and Download report buttons. Nothing is stored: the text comes with the report and lives in the page only. Checked in Chrome in demo mode.
 - **Done, v3.2: 36 questions, by type of role.** A "Type of role" list adds questions for banking and finance, consulting, law, audit and accounting, and technology. All written for practice; none is an employer's real question.

@@ -625,8 +625,18 @@
     return 'We could not start the microphone. Please try again.';
   }
 
+  // Timings the person picked to match their interview. Only the listed values are accepted;
+  // anything else falls back to the server's defaults.
+  var PREP_CHOICES = [30, 60];
+  var ANSWER_CHOICES = [60, 90, 120];
+  function pickedTime(id, choices, fallback) {
+    var node = $(id);
+    var n = node ? Number(node.value) : NaN;
+    return choices.indexOf(n) !== -1 ? n : fallback;
+  }
+
   function startPrep(myId) {
-    var prepSec = Number(config.prepSec) > 0 ? Number(config.prepSec) : 30;
+    var prepSec = pickedTime('prep-time', PREP_CHOICES, Number(config.prepSec) > 0 ? Number(config.prepSec) : 30);
     $('prep-status').hidden = true;
     $('prep-status').textContent = '';
     $('btn-skip-prep').disabled = false;
@@ -709,7 +719,7 @@
   function beginRecorder(myId) {
     if (myId !== run.id || !run.stream) { stopStream(); return; }
 
-    var limitSec = Number(config.defaultLimitSec) > 0 ? Number(config.defaultLimitSec) : 120;
+    var limitSec = pickedTime('answer-time', ANSWER_CHOICES, Number(config.defaultLimitSec) > 0 ? Number(config.defaultLimitSec) : 120);
     var mime = pickMimeType();
     var recorder;
     try {
