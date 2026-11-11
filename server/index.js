@@ -7,6 +7,27 @@ const crypto = require('node:crypto');
 const { verifyPass, hasSecret } = require('./pass');
 const { parseAttempt, MAX_ATTEMPT } = require('./usage');
 const { detectInjection } = require('./scoring/injection');
+const { reportToText } = require('./report-markdown');
+
+// The report as Markdown, with what the person said at the end, for Copy and Download in the
+// browser. Pure: no I/O. Returns '' rather than throwing, so it can never fail a report that
+// has already been paid for.
+function reportFile(report, { question, company, transcript } = {}) {
+  try {
+    const typed = Boolean(company && company.custom === true && Array.isArray(company.values));
+    let out = reportToText(report, {
+      transcript,
+      question: question && question.text,
+      company: typed ? null : company,
+    });
+    if (typed) out += `\nValues you typed: ${company.values.join(', ')}\n`;
+    const said = transcript && typeof transcript.text === 'string' ? transcript.text.trim() : '';
+    if (said) out += `\n## What you said (as transcribed)\n\n${said}\n`;
+    return out;
+  } catch {
+    return '';
+  }
+}
 
 // Overall time for one /api/score request, counted from when it arrives. The browser waits a
 // little longer than this (SCORE_TIMEOUT_MS in public/app.js), so it never gives up on a run the
@@ -632,6 +653,9 @@ function createServer(deps = {}) {
       {
         report,
         transcript: { text: transcript.text, durationSec: transcript.durationSec },
+        // The same report as plain text, so the browser can offer Copy and Download. It is built
+        // here from data already in this response; nothing is kept and there is no second request.
+        markdown: reportFile(report, { question, company, transcript }),
       },
       remainingHeaders,
     );

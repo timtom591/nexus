@@ -12,6 +12,7 @@ A practice tool for one-way video interviews, the kind firms use to screen sprin
 - Draft privacy and terms pages.
 - Setup files for putting it online.
 - Your own question and your own values, so practice can match the firm you are applying to.
+- Your transcript on the report, with Copy and Download.
 
 ## Plan (shareable)
 
@@ -27,7 +28,8 @@ What Claude is doing in the current build session, newest first. Each version al
 
 **11 Nov 2026**
 
-- **Next: v3.1 keep your report, v3.2 more questions by track, v4.0 a stronger version of your answer, v4.1 delivery facts.** Round 6 of the council approved these (`docs/idea-log.md`). The visual redesign follows once they are built. The mock interview set is deferred until a real-key run has happened.
+- **Done, v3.1: keep your report.** Your report now shows what you said, and has Copy report and Download report buttons. Nothing is stored: the text comes with the report and lives in the page only. Checked in Chrome in demo mode.
+- **Next: v3.2 more questions by track, v4.0 a stronger version of your answer, v4.1 delivery facts.** Round 6 of the council approved these (`docs/idea-log.md`). The visual redesign follows once they are built. The mock interview set is deferred until a real-key run has happened.
 - **Done, v3.0: type your own question and your own values.** The question list ends with "Type my own question", and the company list with "Type the values myself" (up to 6, separated by commas). Both are checked on the server before anything is paid for, and text aimed at the scorer is refused. Checked in Chrome in demo mode.
 
 **10 Nov 2026**

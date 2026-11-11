@@ -835,6 +835,7 @@
       if (r.ok && r.body && r.body.report) {
         run.pendingPayload = null; // audio no longer needed in memory
         renderReport(r.body.report);
+        appendKeep(r.body);
         if (sentCode && sentCode === passCode) checkPass(sentCode, 'refresh'); // update "answers left today"
         return;
       }
@@ -1058,6 +1059,73 @@
     $('btn-again').hidden = isSample;
     $('btn-new').hidden = isSample;
     $('h-report').textContent = isSample ? 'Sample report' : 'Your report';
+  }
+
+  // Keep your report: what you said, plus Copy and Download. The text comes with the report and
+  // lives in this page only. Nothing is written to browser storage or sent anywhere.
+  function copyText(text) {
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      return navigator.clipboard.writeText(text);
+    }
+    return new Promise(function (resolve, reject) {
+      var ta = el('textarea', { attrs: { readonly: '', 'aria-hidden': 'true' } });
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+      document.body.removeChild(ta);
+      if (ok) resolve(); else reject(new Error('copy failed'));
+    });
+  }
+
+  function downloadText(text, filename) {
+    var url = URL.createObjectURL(new Blob([text], { type: 'text/markdown;charset=utf-8' }));
+    var a = el('a', { attrs: { href: url, download: filename } });
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+  }
+
+  function appendKeep(data) {
+    var body = $('report-body');
+    var said = data && data.transcript && typeof data.transcript.text === 'string' ? data.transcript.text.trim() : '';
+    if (said) {
+      var ans = el('section', { className: 'card sample-answer' }, [el('h2', { text: 'What you said' })]);
+      ans.appendChild(el('p', { className: 'hint', text: 'This is the text the marking was based on. If words are wrong here, the recording was hard to hear.' }));
+      ans.appendChild(el('p', { text: said }));
+      body.appendChild(ans);
+    }
+    var markdown = data && typeof data.markdown === 'string' ? data.markdown : '';
+    if (!markdown) return;
+    var status = el('p', { className: 'hint', attrs: { role: 'status', 'aria-live': 'polite' } });
+    var copyBtn = el('button', { className: 'btn', text: 'Copy report', attrs: { type: 'button', id: 'btn-copy-report' } });
+    var dlBtn = el('button', { className: 'btn', text: 'Download report', attrs: { type: 'button', id: 'btn-download-report' } });
+    copyBtn.addEventListener('click', function () {
+      copyText(markdown).then(function () {
+        status.textContent = 'Copied. Paste it into your notes.';
+      }).catch(function () {
+        status.textContent = 'Could not copy. Use Download report instead.';
+      });
+    });
+    dlBtn.addEventListener('click', function () {
+      try {
+        downloadText(markdown, 'interview-practice-report.md');
+        status.textContent = 'Downloaded as a text file.';
+      } catch (e) {
+        status.textContent = 'Could not download. Use Copy report instead.';
+      }
+    });
+    var keep = el('section', { className: 'card' }, [
+      el('h2', { text: 'Keep this report' }),
+      el('p', { className: 'hint', text: 'We do not store your report. When you leave this page it is gone, so copy or download it now if you want to keep it.' }),
+      el('div', { className: 'actions' }, [copyBtn, dlBtn]),
+      status
+    ]);
+    body.appendChild(keep);
   }
 
   function renderReport(report, opts) {

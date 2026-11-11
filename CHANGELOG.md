@@ -2,6 +2,19 @@
 
 Versions are named `v<major>.<minor>`. The minor number goes up for small changes, the major number for big ones such as new features. Each version has its own branch and git tag.
 
+## v3.1: keep your report
+
+Round 6, candidate 5, approved by all three advisors in a reduced form. A paid season needs something to keep, and until now the report vanished when the page closed.
+
+**Added**
+- "What you said": the student's own transcript now appears on their report, with a line saying the marking was based on this text. Before, only the sample report showed a transcript.
+- "Keep this report": a Copy report button and a Download report button (`interview-practice-report.md`). The text has the question, the score with its "not a prediction" label, the two fixes, every part with its quote and tip, any notes, the values you typed, and what you said.
+- The text arrives with the report in the same response (`markdown`), built by the existing `server/report-markdown.js`. There is no second request and nothing is stored on the server or in the browser. If building the text ever fails, the report still arrives without the buttons.
+
+**Verified:** 5 new tests in `test/keep-report.test.js`; 472 tests pass. In Chrome in demo mode with a synthetic microphone: both cards appear on a real report, Copy puts the whole report on the clipboard, Download offers the file, and browser storage stays empty. The clipboard and the file save were intercepted in the check, so the browser's own save dialog was not exercised.
+
+**Not built, on the council's advice:** a carry-over code for comparing across days. Nobody keeps a number string for a week, and it cannot carry a typed question.
+
 ## v3.0: your own question and your own values
 
 Round 6, candidate 2, approved by all three advisors (`docs/idea-log.md`). A new feature, so the major number goes up. Until now a student could only pick from 14 generic questions and 3 made-up companies. Students prepare for one firm, so this was the biggest gap.
