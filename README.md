@@ -13,6 +13,7 @@ A practice tool for one-way video interviews, the kind firms use to screen sprin
 - Setup files for putting it online.
 - Your own question and your own values, so practice can match the firm you are applying to.
 - Your transcript on the report, with Copy and Download.
+- A tighter version of your own answer, and a suggested question to practise next.
 
 ## Plan (shareable)
 
@@ -30,7 +31,8 @@ What Claude is doing in the current build session, newest first. Each version al
 
 - **Done, v3.1: keep your report.** Your report now shows what you said, and has Copy report and Download report buttons. Nothing is stored: the text comes with the report and lives in the page only. Checked in Chrome in demo mode.
 - **Done, v3.2: 36 questions, by type of role.** A "Type of role" list adds questions for banking and finance, consulting, law, audit and accounting, and technology. All written for practice; none is an employer's real question.
-- **Next: v4.0 a stronger version of your answer, v4.1 delivery facts.** Round 6 of the council approved these (`docs/idea-log.md`). The visual redesign follows once they are built. The mock interview set is deferred until a real-key run has happened.
+- **Done, v4.0: a tighter version of your answer, and a question to practise next.** The report now shows your own answer rewritten in under 120 words, with gaps in [square brackets] where you need to add something. The server drops it if it contains a number you never said. It also suggests one question to practise next. Both come from the same scoring call, so they cost nothing extra. **You need to rerun the 5-run consistency check with a real key**, because the scoring prompt changed.
+- **Next: v4.1 delivery facts, then v2.24 (the free-limit notice), then the visual redesign.** Round 6 of the council approved these (`docs/idea-log.md`). The visual redesign follows once they are built. The mock interview set is deferred until a real-key run has happened.
 - **Done, v3.0: type your own question and your own values.** The question list ends with "Type my own question", and the company list with "Type the values myself" (up to 6, separated by commas). Both are checked on the server before anything is paid for, and text aimed at the scorer is refused. Checked in Chrome in demo mode.
 
 **10 Nov 2026**

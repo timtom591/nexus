@@ -2,6 +2,24 @@
 
 Versions are named `v<major>.<minor>`. The minor number goes up for small changes, the major number for big ones such as new features. Each version has its own branch and git tag.
 
+## v4.0: a tighter version of your answer, and a question to practise next
+
+Round 6, candidates 1 and 6. All three advisors approved the first in a reduced form; the second passed 2 to 1. A big new feature that changes the scoring prompt, so the major number goes up. Until now the report said where marks were lost but never showed what better sounds like.
+
+**Added**
+- "A tighter version, using only what you said": the student's own answer rewritten in at most 120 words, with gaps such as `[add the number]` where a stronger answer needs something they did not say. It comes from the same scoring call, so there is no extra paid call.
+- The server drops the rewrite if it contains a number the student never said (digits or number words, checked against the transcript), text aimed at the scorer, a link or markup, or if it is far too long or the answer was off topic. Text inside square brackets is a prompt to the student and is not checked as a claim.
+- "A question to practise next": one question aimed at the weakest part, with a "Practise this question" button that starts a new answer on it. The page says it is for practice only and that no employer has said they will ask it.
+- Both are optional. A missing or dropped one never fails the report, and a test checks that neither changes any score in the parser.
+- Both appear in demo mode, on the sample report, and in the copied or downloaded report, each with its warning.
+- The page says the rewrite can be wrong, to check every fact, and that it is not a script to learn by heart. It is never called a model answer. The terms now say rewrites and suggested questions are AI-written and that the student is responsible for the truth of what they say.
+
+**Verified:** 11 new tests in `test/stronger.test.js`; 488 tests pass. In Chrome in demo mode with a synthetic microphone: both cards appear on a report, and the button opens the prep screen with the suggested question.
+
+**Still unverified, and it matters:** the scoring prompt changed, so real scores may shift. Run the 5-run consistency check again with a real key (`node scripts/consistency.js 5 --file <your answer>`), and read a few real rewrites for invented names or claims, which the number check cannot catch.
+
+**Known gap:** on the free limit of 1 answer a day, "Practise this question" leads to a recording that cannot be scored that day. That is the same gap as "Try the same question again" (v2.24, approved in round 5 and still open).
+
 ## v3.2: more questions, by type of role
 
 Round 6, candidate 4, approved in a reduced form. Fourteen questions run out in two evenings.

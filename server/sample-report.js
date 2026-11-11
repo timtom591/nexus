@@ -103,6 +103,13 @@ const report = {
     'Finish by linking the lesson to a specific task in the role and a value the company states.',
   ],
   notes: [],
+  strongerVersion:
+    'Three weeks before our flagship careers fair, our biggest sponsor pulled out and left us four thousand pounds short. ' +
+    'As treasurer, my job was to keep the fair running without cutting the quality for students. ' +
+    'I personally wrote to twelve local firms and offered a cheaper bronze package, and I negotiated a lower venue fee, which saved six hundred pounds. ' +
+    'We raised three thousand eight hundred pounds and the fair went ahead with over two hundred students. ' +
+    'It taught me that honest early communication matters more than a perfect pitch, and in this role I would [say where you would use that].',
+  nextQuestion: 'Tell me about a time you had to change your plan at short notice. What did you do first?',
 };
 
 const sample = {

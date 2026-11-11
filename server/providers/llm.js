@@ -50,6 +50,15 @@ function mockResponse() {
       'Start with a direct one-sentence answer before the story.',
       'End with one specific lesson and how you would use it in this role.',
     ],
+    // Uses only numbers that are in the mock transcript, so it passes the same check as a real reply.
+    strongerVersion:
+      'Three weeks before our flagship careers fair, our biggest sponsor pulled out. ' +
+      'As treasurer, my task was to keep the event running without cutting the quality for students. ' +
+      'I personally wrote to twelve local firms and offered a cheaper bronze package with a stall and a short talk. ' +
+      'We raised three thousand eight hundred pounds and the fair went ahead with over two hundred students. ' +
+      '[say how that compared with what the sponsor had promised] ' +
+      'It taught me to build a backup plan before a problem appears, and in this role I would [say where you would use that].',
+    nextQuestion: 'Tell me about a time you had to change your plan at short notice. What did you do first?',
   };
 }
 

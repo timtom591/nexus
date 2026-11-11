@@ -232,6 +232,18 @@ function toMarkdown(report, opts) {
     lines.push('');
   }
 
+  const stronger = str(report.strongerVersion);
+  if (stronger) {
+    lines.push('## A tighter version, using only what you said', '');
+    lines.push('*Written by the AI from your own words, so it can be wrong. Check every fact and fill each gap in [square brackets] yourself.*', '');
+    lines.push(stronger, '');
+  }
+  const next = str(report.nextQuestion);
+  if (next) {
+    lines.push('## A question to practise next', '', next, '');
+    lines.push('*For practice only: no employer has said they will ask it.*', '');
+  }
+
   return lines.join('\n').replace(/\n{3,}/g, '\n\n').trim() + '\n';
 }
 

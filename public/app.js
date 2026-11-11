@@ -1162,6 +1162,28 @@
     body.appendChild(keep);
   }
 
+  // Starts a new answer on the suggested question, as an own question. The company values and
+  // job description stay as chosen. It is a new question, so there is nothing to compare with.
+  function practiseNext(text) {
+    if (!selection || typeof text !== 'string') return;
+    var q = text.trim().replace(/\s+/g, ' ').slice(0, 300);
+    if (q.length < 10) return;
+    run.pendingPayload = null;
+    lastAttempt = null;
+    selection = {
+      question: q,
+      questionId: OWN + ':' + q,
+      ownQuestion: true,
+      companyId: selection.companyId,
+      companyValues: selection.companyValues,
+      jobDescription: selection.jobDescription
+    };
+    $('question').value = OWN;
+    $('own-question').value = q;
+    syncOwnFields();
+    beginSession();
+  }
+
   function renderReport(report, opts) {
     var isSample = !!(opts && opts.sample);
     var body = $('report-body');
@@ -1213,6 +1235,29 @@
 
     var cmpCard = compareCard(cmp);
     if (cmpCard) body.appendChild(cmpCard);
+
+    // v4.0: a tighter version of the answer and a question to practise next. Both are optional
+    // and arrive already checked by the server; they are shown as text only.
+    if (typeof report.strongerVersion === 'string' && report.strongerVersion) {
+      body.appendChild(el('section', { className: 'card' }, [
+        el('h2', { text: 'A tighter version, using only what you said' }),
+        el('p', { className: 'hint', text: 'Written by the AI from your own words, so it can be wrong. Check every fact, and fill each gap in [square brackets] yourself. It shows a structure to aim for. It is not a script to learn by heart, and it says nothing about how an employer would mark you.' }),
+        el('p', { text: report.strongerVersion })
+      ]));
+    }
+    if (typeof report.nextQuestion === 'string' && report.nextQuestion) {
+      var nextCard = el('section', { className: 'card' }, [
+        el('h2', { text: 'A question to practise next' }),
+        el('p', { className: 'question', text: report.nextQuestion }),
+        el('p', { className: 'hint', text: 'Picked by the AI to work on your weakest part. It is for practice only: no employer has said they will ask it.' })
+      ]);
+      if (!isSample && selection) {
+        var practiseBtn = el('button', { className: 'btn', text: 'Practise this question', attrs: { type: 'button', id: 'btn-practise-next' } });
+        practiseBtn.addEventListener('click', function () { practiseNext(report.nextQuestion); });
+        nextCard.appendChild(el('div', { className: 'actions' }, [practiseBtn]));
+      }
+      body.appendChild(nextCard);
+    }
 
     if (Array.isArray(report.notes) && report.notes.length) {
       var noteCard = el('section', { className: 'card note-card' }, [el('h2', { text: 'Notes' })]);
