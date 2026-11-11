@@ -2,6 +2,24 @@
 
 Versions are named `v<major>.<minor>`. The minor number goes up for small changes, the major number for big ones such as new features. Each version has its own branch and git tag.
 
+## v5.0: visual redesign
+
+The founder chose a reference landing page as the style template. A builder restyled the app in that language, and the manager checked the result in the browser.
+
+**What was taken from the reference:** layout and feel only. A white to pale-blue gradient hero with a very large, heavy, bright-blue uppercase headline; the form in a card on the right; pill-shaped inputs; red pill buttons with bold capitals; a slim sticky header; large rounded blue panels with dark-navy number cards; centred heavy headings; alternating feature rows; a black rounded panel.
+
+**What was not taken:** the reference's logo, name, photos, illustrations, font and sentences. System fonts only, as the content policy requires. No invented statistics, percentages, ratings, awards, customer logos or testimonials: the number cards show only true product facts (5 parts scored, 100 points, 36 practice questions, 0 recordings kept).
+
+**Changed**
+- `public/styles.css`: new tokens and components for both themes. Red `#d21f26` and blue `#0057d9` are slightly deeper than the reference so white text on them passes AA.
+- `public/index.html`: the setup screen is a landing page. The hero holds the headline and the existing form; below it are "Here's how it helps you", "What's in a report", three feature rows, "Your recording is not kept" and a closing band. The header has a "Start practising" button, shown only on the home screen. Every id the app and tests use is unchanged, and `public/app.js` was not touched.
+- `public/legal.css`: the privacy and terms pages match. Their text is unchanged.
+- `test/contrast.test.js`: the checked colour pairs were updated to the new tokens, in light and dark.
+
+**Verified:** in Chromium there is no sideways scrolling on the home page from 320 to 1280 px, on prep, recording and report from 390 to 1280 px, or at 390 px with 200% text; controls are at least 44 px tall; keyboard focus shows a 3 px outline. The manager ran the record-to-report flow on the merged code and looked at home (light, dark, phone), recording and report screenshots. The wording check and all other tests pass: 545 tests, 1 todo.
+
+**Not done:** no separate reviewer pass this time. The kicker line is heavy italic system type, not handwriting. The pass panel now sits below the form and was only checked by forcing it to show. A real phone and a screen reader remain untested.
+
 ## v4.2: say when today's free answer is used, before another recording
 
 Round 5, candidate 1 (approved by all three advisors, reduced). It was planned as v2.24; a builder had finished it when a usage limit cut the session off, and the manager carried the work onto the v4.1 code and finished it.

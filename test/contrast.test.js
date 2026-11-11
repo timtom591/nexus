@@ -58,33 +58,59 @@ const UI = 3;
 const PAIRS = [
   ['--text', '--bg', TEXT, 'main text on page background'],
   ['--text', '--surface', TEXT, 'main text on cards'],
-  ['--text', '--surface-2', TEXT, 'main text on muted surface'],
+  ['--text', '--surface-2', TEXT, 'main text on inputs, quotes and stat tiles'],
   ['--text-muted', '--bg', TEXT, 'muted text on page background'],
   ['--text-muted', '--surface', TEXT, 'muted text on cards'],
-  ['--text-muted', '--surface-2', TEXT, 'muted text on muted surface'],
-  ['--on-primary', '--primary', TEXT, 'button text on filled button'],
-  ['--on-primary', '--primary-hover', TEXT, 'button text on filled button (hover)'],
-  ['--on-primary-soft', '--primary-soft', TEXT, 'text on info message and consent card'],
+  ['--text-muted', '--surface-2', TEXT, 'placeholder and muted text on inputs'],
+  ['--on-primary', '--primary', TEXT, 'button text on red pill button'],
+  ['--on-primary', '--primary-hover', TEXT, 'button text on red pill button (hover)'],
+  ['--on-primary-soft', '--primary-soft', TEXT, 'text on info message and consent box'],
   ['--text', '--primary-soft', TEXT, 'text on button hover background'],
-  ['--link', '--bg', TEXT, 'link on page background'],
+  ['--link', '--bg', TEXT, 'link and blue feature heading on page background'],
   ['--link', '--surface', TEXT, 'link on cards and header'],
   ['--link', '--surface-2', TEXT, 'link on muted surface'],
   ['--link', '--primary-soft', TEXT, 'link on info message'],
-  ['--primary', '--surface', TEXT, 'mic icon and accents on cards'],
-  ['--primary', '--primary-soft', TEXT, 'mic icon on its badge'],
+  ['--link', '--hero-bottom', TEXT, 'link on the hero gradient'],
+  // hero
+  ['--headline', '--hero-top', UI, 'giant blue headline (large text) on hero gradient top'],
+  ['--headline', '--hero-bottom', UI, 'giant blue headline (large text) on hero gradient bottom'],
+  ['--headline', '--bg', UI, 'timer and legal page title (large text) on page background'],
+  ['--text', '--hero-top', TEXT, 'lede on hero gradient top'],
+  ['--text', '--hero-bottom', TEXT, 'lede and sample hint on hero gradient bottom'],
+  ['--border-strong', '--hero-bottom', UI, 'outlined pill button border on hero gradient'],
+  // colour panels
+  ['--on-brand', '--brand', TEXT, 'white text on blue panel, score card and question panel'],
+  ['--on-brand', '--brand-deep', TEXT, 'white text on deep blue band'],
+  ['--brand-deep', '--on-brand', TEXT, 'deep blue text on the white pill button'],
+  ['--on-primary-soft', '--primary-soft', TEXT, 'white pill button text (hover)'],
+  ['--on-brand', '--brand-deep', UI, 'score meter fill against its track on the blue card'],
+  ['--on-navy', '--navy', TEXT, 'white number and label on navy number card'],
+  ['--on-navy-muted', '--navy', TEXT, 'supporting text on navy number card'],
+  ['--on-ink', '--ink', TEXT, 'white text and link on black panel'],
+  ['--on-ink-tile', '--ink-tile', TEXT, 'text on white tiles in the black panel'],
+  ['--on-tile', '--tile', TEXT, 'icon on its tile'],
+  ['--tile', '--brand', UI, 'icon tile against the blue panel'],
+  // focus ring
   ['--focus', '--bg', UI, 'focus ring on page background'],
   ['--focus', '--surface', UI, 'focus ring on cards'],
   ['--focus', '--surface-2', UI, 'focus ring on muted surface'],
   ['--focus', '--primary-soft', UI, 'focus ring on tinted surfaces'],
   ['--focus', '--warn-bg', UI, 'focus ring on notes and banners'],
+  ['--focus', '--hero-top', UI, 'focus ring on hero gradient top'],
+  ['--focus', '--hero-bottom', UI, 'focus ring on hero gradient bottom'],
+  ['--focus-inverse', '--brand', UI, 'focus ring on blue panel'],
+  ['--focus-inverse', '--brand-deep', UI, 'focus ring on deep blue band'],
+  ['--focus-inverse', '--navy', UI, 'focus ring on navy card'],
+  ['--focus-inverse', '--ink', UI, 'focus ring on black panel'],
+  // boundaries and accents
   ['--border-strong', '--bg', UI, 'form control border on page background'],
   ['--border-strong', '--surface', UI, 'form control border on cards'],
-  ['--border-strong', '--surface-2', UI, 'border on muted surface'],
-  ['--primary', '--surface-2', UI, 'primary accent on muted surface'],
+  ['--border-strong', '--surface-2', UI, 'pill input border against its fill'],
+  ['--link', '--surface-2', UI, 'blue accent on muted surface'],
   ['--accent', '--surface-2', UI, 'quote accent rule on quote background'],
   ['--accent', '--surface', UI, 'quote accent rule on cards'],
-  ['--meter-fill', '--meter-track', UI, 'score meter fill against its track'],
-  ['--border-strong', '--surface', UI, 'score meter outline'],
+  ['--meter-fill', '--meter-track', UI, 'progress bar fill against its track'],
+  ['--border-strong', '--surface', UI, 'progress bar outline'],
   ['--rec', '--bg', UI, 'recording dot on page background'],
   ['--rec', '--surface', UI, 'recording dot on cards'],
   // notes / banners / messages
@@ -94,10 +120,10 @@ const PAIRS = [
   ['--danger-border', '--danger-bg', UI, 'error message border'],
   ['--success-text', '--success-bg', TEXT, 'success message text'],
   ['--success-border', '--success-bg', UI, 'success message border'],
-  ['--primary', '--primary-soft', UI, 'info message border'],
+  ['--link', '--primary-soft', UI, 'info message border'],
   // report callout (top two fixes)
   ['--callout-text', '--callout-bg', TEXT, 'top fixes text on callout'],
-  ['--callout-accent', '--callout-bg', TEXT, 'top fixes numbers and rule on callout']
+  ['--callout-accent', '--callout-bg', TEXT, 'top fixes numbers on callout']
 ];
 
 for (const [name, theme] of [['light', light], ['dark', dark]]) {
@@ -118,7 +144,7 @@ for (const [name, theme] of [['light', light], ['dark', dark]]) {
 }
 
 test('the dark palette really overrides the light one (not a copy)', () => {
-  for (const token of ['--bg', '--surface', '--text', '--primary', '--link', '--focus']) {
+  for (const token of ['--bg', '--surface', '--text', '--primary', '--brand', '--headline', '--link', '--focus']) {
     assert.notEqual(dark[token].toLowerCase(), light[token].toLowerCase(), `${token} is identical in both themes`);
   }
 });
@@ -126,8 +152,8 @@ test('the dark palette really overrides the light one (not a copy)', () => {
 test('contrast helper matches known WCAG values', () => {
   assert.ok(Math.abs(contrast('#000000', '#ffffff') - 21) < 0.001);
   assert.ok(Math.abs(contrast('#777777', '#ffffff') - 4.48) < 0.01);
-  // The suggested teal fails with white text, which is why the buttons use a darker teal.
-  assert.ok(contrast('#0d9488', '#ffffff') < 4.5);
+  // A brighter red fails with white text, which is why the buttons use a deep red.
+  assert.ok(contrast('#ff3b30', '#ffffff') < 4.5);
 });
 
 test('styles.css stays within the strict CSP: no imports, no external urls, no web fonts', () => {
@@ -141,12 +167,12 @@ const COMPARE_PAIRS = [
   ['--text', '--surface', TEXT, 'compare panel text on card'],
   ['--text-muted', '--surface', TEXT, 'compare last-time numbers and caveat on card'],
   ['--on-primary-soft', '--primary-soft', TEXT, 'compare "up"/"down" tag text'],
-  ['--primary', '--primary-soft', UI, 'compare "up"/"down" tag border'],
+  ['--link', '--primary-soft', UI, 'compare "up"/"down" tag border'],
   ['--text-muted', '--surface-2', TEXT, 'compare "similar" tag text'],
   ['--border-strong', '--surface-2', UI, 'compare "similar" tag border'],
   ['--warn-text', '--warn-bg', TEXT, 'compare demo-mode line text'],
   ['--warn-border', '--warn-bg', UI, 'compare demo-mode line border'],
-  ['--primary', '--surface', UI, 'compare panel accent rule on card']
+  ['--link', '--surface', UI, 'compare panel outline on card']
 ];
 
 for (const [name, theme] of [['light', light], ['dark', dark]]) {
