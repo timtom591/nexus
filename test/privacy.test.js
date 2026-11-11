@@ -51,7 +51,7 @@ const ALLOWED_HOSTS = new Map([
 const SENSITIVE_WORDS = new Set([
   'body', 'transcript', 'audio', 'text', 'code', 'passcode', 'pass', 'header', 'headers', 'req', 'request',
   'raw', 'payload', 'buffer', 'chunk', 'chunks', 'input', 'data', 'question', 'answer', 'report',
-  'description', 'jobdescription', 'jd', 'key', 'secret', 'token', 'cookie', 'authorization',
+  'description', 'jobdescription', 'jd', 'values', 'companyvalues', 'company', 'key', 'secret', 'token', 'cookie', 'authorization',
 ]);
 
 // ---------------------------------------------------------------------------------------------

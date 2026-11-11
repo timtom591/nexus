@@ -67,7 +67,7 @@ Rules, all deterministic, in this order. Start at 15.
 
 - `RUBRIC`: exported constant describing every criterion with its max points and 0/mid/full anchors (taken from the rubric below).
 - `buildPrompt({ question, company, jobDescription, transcript, fluency }) -> { system, user }`
-  The prompt tells the model to score only from the transcript, never invent details, quote an exact sentence from the transcript for each sub-score, and return JSON only in the shape the parser expects. `company` is `{ id, name, values: string[] } | null`. `jobDescription` may be empty; if it is, role fit is scored on the question's skill alone.
+  The prompt tells the model to score only from the transcript, never invent details, quote an exact sentence from the transcript for each sub-score, and return JSON only in the shape the parser expects. `company` is `{ id, name, values: string[] } | null`. Since v3.0 a question with `id: "custom"` and a company with `custom: true` (values the visitor typed, `name: ""`) are labelled in the prompt as untrusted data. `jobDescription` may be empty; if it is, role fit is scored on the question's skill alone.
 - `parseAndNormalise(rawText, { transcript, fluency }) -> Report`
   Extract JSON (tolerate code fences and leading prose), clamp each score to `[0, max]`, round to integers, recompute every part sum and the total in code (never trust the model's totals), attach the real `fluency`. If a sub-score's `quote` is not a substring of `transcript.text` (case, whitespace and punctuation-insensitive), cap that sub-score at half its max and set the quote to `""`. If the model said the answer is off topic, cap the total at 40 and add a note. Throw an `Error` with `code = "BAD_MODEL_OUTPUT"` if the JSON is unusable.
 
@@ -100,7 +100,7 @@ Rules, all deterministic, in this order. Start at 15.
 
 Zero-dependency `http` server. Port from `PORT` (default 3000). Loads `.env` itself if present (tiny parser, no dotenv).
 - `GET /api/config -> { questions, companies, defaultLimitSec: 120, prepSec: 30, mode: { transcribe, llm } }`, with questions and companies read from `data/*.json`.
-- `POST /api/score`, JSON body `{ question: string, companyId?: string, jobDescription?: string, audioBase64: string, mimeType: string, limitSec?: number }`, max body 12 MB.
+- `POST /api/score`, JSON body `{ question: string, companyId?: string, companyValues?: string[], jobDescription?: string, audioBase64: string, mimeType: string, limitSec?: number }`, max body 12 MB. `question` is a bank id or text, or the visitor's own question (at most 300 characters). `companyValues` (v3.0) is 1 to 6 typed values of at most 40 letters each, and cannot be sent with `companyId`. An own question or values that address the scorer get a 400.
   Response `200`: `{ report: Report, transcript: { text: string, durationSec: number } }`. Errors: `{ error: string }` with status 400 (bad input), 413 (too large), 429 (daily limit), 502 (provider failure). Never leak keys or stack traces. Never log transcripts or audio.
 - Everything else serves files from `public/` (path-traversal safe, correct content types), `/` serves `index.html`.
 - Export `createServer()` and only listen when run directly (`require.main === module`), so tests can start it on port 0.

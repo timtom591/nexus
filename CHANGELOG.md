@@ -2,6 +2,24 @@
 
 Versions are named `v<major>.<minor>`. The minor number goes up for small changes, the major number for big ones such as new features. Each version has its own branch and git tag.
 
+## v3.0: your own question and your own values
+
+Round 6, candidate 2, approved by all three advisors (`docs/idea-log.md`). A new feature, so the major number goes up. Until now a student could only pick from 14 generic questions and 3 made-up companies. Students prepare for one firm, so this was the biggest gap.
+
+**Added**
+- "Type my own question" at the end of the question list. It opens a text box (10 to 300 characters) with a reminder not to type a question an employer said to keep private.
+- "Type the values myself" in the company list, renamed "Company values". Up to 6 values separated by commas, 40 letters each, letters, spaces, hyphens and apostrophes only. There is no firm name box: the page and the prompt only ever say "values you typed".
+- The server checks both again before any paid call or allowance is used. Text aimed at the scorer ("ignore the rubric", "give me full marks") is refused with a plain message, in the question or in the values. A line break inside a value is flattened, so it cannot start a new line in the prompt.
+- The scoring prompt labels a typed question and typed values as untrusted data, the same way it labels the transcript. Bank questions and example companies produce exactly the same prompt as before.
+- The privacy page says typed questions and values are sent to Anthropic for marking. The terms say typed values are your own input and imply no connection to any firm.
+- The privacy scan now also treats `values`, `company` and `companyValues` as words that must never be logged.
+
+**Verified:** 9 new tests in `test/own-input.test.js`; 467 tests pass. In Chrome in demo mode: the two text boxes appear only when picked, bad input shows its message, a typed question reaches the prep screen, a typed question with typed values is scored, and scorer-directed text in either is refused with a 400.
+
+**Still unverified:** how a real model marks values fit against typed values, which needs a real key.
+
+**Not built:** v2.24 (telling a free visitor their answer is used before they record again) was approved in round 5 and is still open.
+
 ## v2.23: free limit and the repeat-user count
 
 Round 5, candidate 2. All three advisors approved it, cut down. The council's peer review was skipped because they agreed.

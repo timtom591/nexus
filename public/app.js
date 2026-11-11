@@ -17,7 +17,8 @@
   var MAX_BASE64_CHARS = 11 * 1024 * 1024;
 
   var config = null;
-  var selection = null; // { question, companyId, jobDescription }
+  var selection = null; // { question, questionId, ownQuestion, companyId, companyValues, jobDescription }
+  var OWN = '__own'; // dropdown value for "type my own question" and "type the values myself"
 
   // Everything that must be cleaned up lives here.
   var run = {
@@ -427,6 +428,10 @@
       });
       qSel.appendChild(og);
     });
+    var ownQ = document.createElement('option');
+    ownQ.value = OWN;
+    ownQ.textContent = 'Type my own question';
+    qSel.appendChild(ownQ);
 
     var cSel = $('company');
     while (cSel.options.length > 1) cSel.remove(1);
@@ -436,6 +441,39 @@
       o.textContent = c.name;
       cSel.appendChild(o);
     });
+    var ownV = document.createElement('option');
+    ownV.value = OWN;
+    ownV.textContent = 'Type the values myself';
+    cSel.appendChild(ownV);
+    syncOwnFields();
+  }
+
+  // Shows the text boxes only when "type my own" is picked in the matching dropdown.
+  function syncOwnFields() {
+    $('own-question-field').hidden = $('question').value !== OWN;
+    $('own-values-field').hidden = $('company').value !== OWN;
+  }
+
+  // "Integrity, Client focus" -> ['Integrity', 'Client focus']. Returns { values } or { error }.
+  // The server applies the same rules again; this only gives a quicker, clearer message.
+  function parseOwnValues(text) {
+    var seen = {};
+    var out = [];
+    var parts = String(text || '').split(/[,;\n]+/);
+    for (var i = 0; i < parts.length; i++) {
+      var v = parts[i].trim().replace(/\s+/g, ' ');
+      if (!v) continue;
+      if (v.length > 40) return { error: 'Each value can be at most 40 characters. Type short values such as "Client focus".' };
+      if (!/^[A-Za-zÀ-ɏ][A-Za-zÀ-ɏ '’-]*$/.test(v)) {
+        return { error: 'Values can only contain letters, spaces and hyphens. Separate them with commas.' };
+      }
+      if (seen[v.toLowerCase()]) continue;
+      seen[v.toLowerCase()] = true;
+      out.push(v);
+    }
+    if (!out.length) return { error: 'Type at least one value, or choose None.' };
+    if (out.length > 6) return { error: 'Type at most 6 values.' };
+    return { values: out };
   }
 
   function questionById(id) {
@@ -468,18 +506,37 @@
       $('setup-error').hidden = false;
       return;
     }
-    var q = questionById($('question').value);
-    if (!q) {
-      $('setup-error').textContent = 'Please choose a question.';
+    var setupFail = function (msg) {
+      $('setup-error').textContent = msg;
       $('setup-error').hidden = false;
-      return;
+    };
+    var q;
+    var ownQuestion = $('question').value === OWN;
+    if (ownQuestion) {
+      var typed = $('own-question').value.trim().replace(/\s+/g, ' ');
+      if (typed.length < 10) { setupFail('Type your question in full (at least 10 characters).'); return; }
+      if (typed.length > 300) { setupFail('Your question can be at most 300 characters.'); return; }
+      q = { id: OWN + ':' + typed, text: typed };
+    } else {
+      q = questionById($('question').value);
+    }
+    if (!q) { setupFail('Please choose a question.'); return; }
+    var companyId = $('company').value;
+    var companyValues = null;
+    if (companyId === OWN) {
+      var parsed = parseOwnValues($('own-values').value);
+      if (parsed.error) { setupFail(parsed.error); return; }
+      companyValues = parsed.values;
+      companyId = '';
     }
     $('setup-error').hidden = true;
     if (lastAttempt && lastAttempt.questionId !== String(q.id)) lastAttempt = null;
     selection = {
       question: q.text,
       questionId: String(q.id),
-      companyId: $('company').value,
+      ownQuestion: ownQuestion,
+      companyId: companyId,
+      companyValues: companyValues,
       jobDescription: $('jd').value.trim()
     };
     beginSession();
@@ -731,6 +788,7 @@
       run.pendingPayload = {
         question: selection.question,
         companyId: selection.companyId || undefined,
+        companyValues: selection.companyValues || undefined,
         jobDescription: selection.jobDescription || undefined,
         audioBase64: b64,
         mimeType: baseType,
@@ -1132,6 +1190,8 @@
       if (ok) $('setup-error').hidden = true;
     });
     $('setup-form').addEventListener('submit', onSetupSubmit);
+    $('question').addEventListener('change', syncOwnFields);
+    $('company').addEventListener('change', syncOwnFields);
     $('btn-reload').addEventListener('click', loadConfig);
     $('btn-sample').addEventListener('click', showSample);
     $('btn-sample-back').addEventListener('click', goSetup);
@@ -1152,7 +1212,8 @@
     });
     $('btn-new').addEventListener('click', function () {
       run.pendingPayload = null;
-      if (selection) $('question').value = selection.questionId;
+      if (selection) $('question').value = selection.ownQuestion ? OWN : selection.questionId;
+      syncOwnFields();
       goSetup();
     });
 

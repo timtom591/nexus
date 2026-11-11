@@ -6,6 +6,7 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const { verifyPass, hasSecret } = require('./pass');
 const { parseAttempt, MAX_ATTEMPT } = require('./usage');
+const { detectInjection } = require('./scoring/injection');
 
 // Overall time for one /api/score request, counted from when it arrives. The browser waits a
 // little longer than this (SCORE_TIMEOUT_MS in public/app.js), so it never gives up on a run the
@@ -24,6 +25,12 @@ const DEFAULT_LIMIT_SEC = 120;
 const PREP_SEC = 30;
 const MAX_QUESTION_CHARS = 600;
 const MAX_JD_CHARS = 10000;
+// A question the visitor types (not from the bank) and values they type are untrusted prompt input:
+// short caps, a narrow character set for values, and a refusal if either addresses the scorer.
+const MAX_OWN_QUESTION_CHARS = 300;
+const MAX_OWN_VALUES = 6;
+const MAX_OWN_VALUE_CHARS = 40;
+const OWN_VALUE_RE = /^\p{L}[\p{L} '’-]*$/u;
 const MAX_PASS_BODY_BYTES = 4 * 1024;
 const MAX_PASS_HEADER_CHARS = 512;
 const DEFAULT_PRICE_LABEL = '£15';
@@ -428,10 +435,33 @@ function createServer(deps = {}) {
       companyId = body.companyId;
     }
 
+    let companyValues = null;
+    if (body.companyValues !== undefined && body.companyValues !== null) {
+      if (companyId) throw new HttpError(400, 'Send companyId or companyValues, not both');
+      const list = body.companyValues;
+      if (!Array.isArray(list) || list.length === 0 || list.length > MAX_OWN_VALUES) {
+        throw new HttpError(400, `Type between 1 and ${MAX_OWN_VALUES} values`);
+      }
+      const seen = new Set();
+      companyValues = [];
+      for (const v of list) {
+        const t = typeof v === 'string' ? v.trim().replace(/\s+/g, ' ') : '';
+        if (!t || t.length > MAX_OWN_VALUE_CHARS || !OWN_VALUE_RE.test(t)) {
+          throw new HttpError(400, `Each value must be 1 to ${MAX_OWN_VALUE_CHARS} letters, with spaces or hyphens only`);
+        }
+        if (seen.has(t.toLowerCase())) continue;
+        seen.add(t.toLowerCase());
+        companyValues.push(t);
+      }
+      if (detectInjection(companyValues.join('. ')).detected) {
+        throw new HttpError(400, 'Those values read like instructions to the scorer. Type the values as plain words.');
+      }
+    }
+
     const attempt = parseAttempt(body.attempt);
     if (attempt === undefined) throw new HttpError(400, `attempt must be a whole number from 1 to ${MAX_ATTEMPT}`);
 
-    return { questionText: body.question.trim(), companyId, jobDescription, audio, mimeType, limitSec, attempt };
+    return { questionText: body.question.trim(), companyId, companyValues, jobDescription, audio, mimeType, limitSec, attempt };
   }
 
   function resolveQuestion(text) {
@@ -443,7 +473,13 @@ function createServer(deps = {}) {
     }
     const match = Array.isArray(list) ? list.find((q) => q && (q.id === text || q.text === text)) : null;
     if (match) return match;
-    return { id: 'custom', text, skill: '', kind: 'behavioural' };
+    if (text.length > MAX_OWN_QUESTION_CHARS) {
+      throw new HttpError(400, `Your own question can be at most ${MAX_OWN_QUESTION_CHARS} characters`);
+    }
+    if (detectInjection(text).detected) {
+      throw new HttpError(400, 'That question reads like instructions to the scorer. Type the interview question only.');
+    }
+    return { id: 'custom', text: text.replace(/\s+/g, ' '), skill: '', kind: 'behavioural' };
   }
 
   function resolveCompany(companyId) {
@@ -517,7 +553,10 @@ function createServer(deps = {}) {
     }
     const input = validateScoreInput(body);
     const question = resolveQuestion(input.questionText);
-    const company = resolveCompany(input.companyId);
+    // Typed values carry no firm name: the prompt and the page only ever call them "values you typed".
+    const company = input.companyValues
+      ? { id: 'custom', name: '', values: input.companyValues, custom: true }
+      : resolveCompany(input.companyId);
 
     const audioLimits = readAudioLimits();
     if (input.audio.length > audioLimits.maxAudioBytes) {

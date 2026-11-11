@@ -78,3 +78,23 @@ The idea agent found two candidates and said nothing else was worth building. Bo
 | 2 | Repeat-user count reads 0 for free users at limit 1 | Approved, reduced (v2.23) | Say so in the docs and warn only on a high leftover limit. Cut: a warning on the default, which would nudge towards spending. The limit is the founder's decision. |
 
 The contrarian's framing: the real issue behind both is one business setting, the free limit, which only the founder can decide.
+
+## Round 6 (11 Nov 2026): what makes the pass worth paying for
+
+The founder's brief changed: earlier rounds hardened the app and kept saying "stop building". This round the founder asked for simple features that make the product worth paying for, with the visual redesign left until these are built. The idea agent checked the code first and found that a pass bought only volume: 14 generic questions, 3 made-up companies, no way to type your own question, no way to keep a report, and a report that says where marks were lost but never what better sounds like.
+
+Three advisors (a contrarian, an executor and a risk and privacy officer) judged seven candidates. The manager decided as chairman.
+
+| # | Idea | Verdict | Reason |
+|---|---|---|---|
+| 2 | Your own question and your own values | Approved (v3.0) | All three. Students prepare for one named firm, and the server already accepted a free-text question. Conditions from the risk officer: 300-character question, up to 6 values of 40 letters, both refused if they address the scorer, both labelled as untrusted in the prompt, no firm name field, "values you typed" wording. |
+| 5 | Keep your report | Approved, reduced (v3.1) | All three. Show the student's own transcript, Copy and Download, made in the browser. Cut: the carry-over code (nobody keeps a number string for a week, and it cannot carry a typed question). |
+| 4 | Question bank by track | Approved, reduced (v3.2) | About 30 questions with a track tag, written fresh, no employer names. Cut: commercial-awareness questions, which the STAR marking would mis-score. |
+| 1 | Stronger version of your answer | Approved, reduced (v4.0) | All three, as the biggest jump in value at no extra call. Short, uses only what the student said, dropped by code if it contains a number that is not in the transcript or text aimed at the scorer, never called a model answer. |
+| 6 | A question to practise next | Approved, 2 to 1 (v4.0) | Same prompt change as #1, so scores shift once. The contrarian rejected it because one-way interviews have no follow-ups; it is labelled as practice, never as what an employer will ask. |
+| 7 | Delivery facts | Approved, reduced (v4.1) | Exact counts only: "I" versus "we" and hedging phrases. Cut: time spent on each STAR part, which rests on approximate quote positions and would look more precise than it is. |
+| 3 | Mock interview set | Deferred | Two of three. The largest build, and it stacks three to five paid calls before a single real-key run has happened. Revisit after the real-key test. |
+
+Gating: the free report stays complete. Nothing in this round is pass-only; the pass still buys volume, and these features are what make the volume worth having. Revisit gating when the mock set is built.
+
+Still for the founder: #1 and #6 change the scoring prompt, so the 5-run consistency check must be run again with a real key afterwards.
