@@ -107,7 +107,7 @@ Zero-dependency `http` server. Port from `PORT` (default 3000). Loads `.env` its
 
 ### `data/questions.json` and `data/companies.json` (Agent B)
 
-- `questions.json`: array of `{ id, text, skill, kind }` with at least 12 generic, non-confidential behavioural questions. `kind` is `"behavioural" | "motivation" | "situational"`.
+- `questions.json`: array of `{ id, text, skill, kind, track }` (`track`, v3.2: `general`, `finance`, `consulting`, `law`, `audit` or `technology`) with at least 12 generic, non-confidential behavioural questions. `kind` is `"behavioural" | "motivation" | "situational"`.
 - `companies.json`: array of `{ id, name, values: string[] }` with exactly these entries, labelled as examples: `example-bank`, `example-consultancy`, `example-law-firm`, each with 4 generic values. Do not use real firm names or claim real firm values.
 
 ### Frontend (Agent D)

@@ -407,11 +407,53 @@
     buildPassPanel();
     buildFooter();
 
+    // Type of role: only shown when the bank has questions outside the general track.
+    var tSel = $('track');
+    var trackLabels = { general: 'Any role (general questions)', finance: 'Banking and finance', consulting: 'Consulting', law: 'Law', audit: 'Audit and accounting', technology: 'Technology' };
+    var tracks = [];
+    config.questions.forEach(function (q) {
+      var t = q.track || 'general';
+      if (t !== 'general' && tracks.indexOf(t) === -1) tracks.push(t);
+    });
+    tSel.textContent = '';
+    ['general'].concat(tracks).forEach(function (t) {
+      var o = document.createElement('option');
+      o.value = t;
+      o.textContent = trackLabels[t] || t;
+      tSel.appendChild(o);
+    });
+    $('track-field').hidden = tracks.length === 0;
+    fillQuestions();
+
+    var cSel = $('company');
+    while (cSel.options.length > 1) cSel.remove(1);
+    (config.companies || []).forEach(function (c) {
+      var o = document.createElement('option');
+      o.value = String(c.id);
+      o.textContent = c.name;
+      cSel.appendChild(o);
+    });
+    var ownV = document.createElement('option');
+    ownV.value = OWN;
+    ownV.textContent = 'Type the values myself';
+    cSel.appendChild(ownV);
+    syncOwnFields();
+  }
+
+  // Fills the question list for the chosen type of role: that track's questions first, then the
+  // general ones, grouped by kind. Keeps the current pick if it is still in the list.
+  function fillQuestions() {
     var qSel = $('question');
+    var keep = qSel.value;
+    var track = $('track').value || 'general';
+    var list = config.questions.filter(function (q) { return (q.track || 'general') === track; });
+    if (track !== 'general') {
+      list = list.concat(config.questions.filter(function (q) { return (q.track || 'general') === 'general'; }));
+    }
     qSel.textContent = '';
     var groups = {};
     var order = [];
-    config.questions.forEach(function (q) {
+    list.forEach(function (q) {
       var kind = q.kind || 'other';
       if (!groups[kind]) { groups[kind] = []; order.push(kind); }
       groups[kind].push(q);
@@ -432,19 +474,11 @@
     ownQ.value = OWN;
     ownQ.textContent = 'Type my own question';
     qSel.appendChild(ownQ);
-
-    var cSel = $('company');
-    while (cSel.options.length > 1) cSel.remove(1);
-    (config.companies || []).forEach(function (c) {
-      var o = document.createElement('option');
-      o.value = String(c.id);
-      o.textContent = c.name;
-      cSel.appendChild(o);
-    });
-    var ownV = document.createElement('option');
-    ownV.value = OWN;
-    ownV.textContent = 'Type the values myself';
-    cSel.appendChild(ownV);
+    if (keep) {
+      for (var i = 0; i < qSel.options.length; i++) {
+        if (qSel.options[i].value === keep) { qSel.value = keep; break; }
+      }
+    }
     syncOwnFields();
   }
 
@@ -1258,6 +1292,7 @@
       if (ok) $('setup-error').hidden = true;
     });
     $('setup-form').addEventListener('submit', onSetupSubmit);
+    $('track').addEventListener('change', fillQuestions);
     $('question').addEventListener('change', syncOwnFields);
     $('company').addEventListener('change', syncOwnFields);
     $('btn-reload').addEventListener('click', loadConfig);

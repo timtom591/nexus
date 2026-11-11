@@ -2,6 +2,19 @@
 
 Versions are named `v<major>.<minor>`. The minor number goes up for small changes, the major number for big ones such as new features. Each version has its own branch and git tag.
 
+## v3.2: more questions, by type of role
+
+Round 6, candidate 4, approved in a reduced form. Fourteen questions run out in two evenings.
+
+**Added**
+- The bank grows from 14 to 36 questions. Two more general ones, and four each for banking and finance, consulting, law, audit and accounting, and technology. Every track has a past-experience, a motivation and a what-would-you-do question.
+- A "Type of role" list above the question list. Picking a role shows that role's questions first, then the general ones. "Type my own question" stays at the end and survives a change of role.
+- Every question was written fresh for practice. The page says they are not any employer's real questions, and a test fails if a question names an employer or an interview platform.
+
+**Verified:** 5 new tests in `test/questions.test.js`; 477 tests pass. In Chrome in demo mode: six role types, the Law view lists its four questions first, and a track question reaches the prep screen.
+
+**Not built, on the council's advice:** commercial-awareness questions. The marking looks for a situation, action, result and takeaway, which would mis-score them. A test keeps them out until the marking can handle them.
+
 ## v3.1: keep your report
 
 Round 6, candidate 5, approved by all three advisors in a reduced form. A paid season needs something to keep, and until now the report vanished when the page closed.
