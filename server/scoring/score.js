@@ -1,6 +1,7 @@
 'use strict';
 
 const { computeFluency } = require('./fluency');
+const { computeDelivery } = require('./delivery');
 const { buildPrompt, parseAndNormalise } = require('./rubric');
 const { detectInjection } = require('./injection');
 const { TIMEOUT_MS: LLM_TIMEOUT_MS } = require('../providers/llm');
@@ -45,6 +46,8 @@ async function scoreAnswer(
     const raw = await callLLM({ system, user });
     try {
       const report = parseAndNormalise(raw, { transcript, fluency });
+      // Exact counts from the transcript, computed in code. Facts only: they never change a score.
+      report.delivery = computeDelivery(transcript.text);
       if (injection.detected) {
         // Flag only. Nothing here can raise a score.
         report.injectionDetected = true;

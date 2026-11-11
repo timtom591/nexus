@@ -112,6 +112,8 @@ const report = {
   nextQuestion: 'Tell me about a time you had to change your plan at short notice. What did you do first?',
 };
 
+report.delivery = require('./scoring/delivery').computeDelivery(TEXT);
+
 const sample = {
   sample: true,
   report,

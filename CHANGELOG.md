@@ -2,6 +2,23 @@
 
 Versions are named `v<major>.<minor>`. The minor number goes up for small changes, the major number for big ones such as new features. Each version has its own branch and git tag.
 
+## v4.1: delivery facts
+
+Round 6, idea 7, approved reduced: exact counts only. The cut part, time spent on each STAR part, was not built.
+
+**Added**
+- `server/scoring/delivery.js` counts, from the transcript text and by fixed rules:
+  - "I" forms (I, I'm, I've, I'd, I'll) and "we" forms (we, we're, we've, we'd, we'll);
+  - ten hedging phrases: I think, I guess, I suppose, I feel like, kind of, sort of, maybe, probably, hopefully, to be honest.
+  A phrase counts only as whole words with no punctuation between them, so "kind. Of course" is not "kind of". Curly apostrophes are handled. Nothing about accent, pronunciation or grammar is counted.
+- `scoreAnswer` attaches the counts as `report.delivery`. No model is involved and no score changes.
+- The report page shows a "Delivery facts" card, and the copied or downloaded report has a matching section. Both say these are facts, not marks. When "we" outnumbers "I", the page adds: make sure it is clear what you did yourself.
+- The sample report carries the counts for its sample answer.
+
+**Verified:** 7 new tests in `test/delivery.test.js` (exact counts, contractions, punctuation, empty input, the total unchanged, the report text, the page wording). In Chromium at iPhone 13 size the card shows on the sample report with no sideways scrolling. 495 tests pass, 1 todo.
+
+**Still unverified:** real transcripts. The speech tool may write "I" forms or fillers differently from what was said.
+
 ## v4.0: a tighter version of your answer, and a question to practise next
 
 Round 6, candidates 1 and 6. All three advisors approved the first in a reduced form; the second passed 2 to 1. A big new feature that changes the scoring prompt, so the major number goes up. Until now the report said where marks were lost but never showed what better sounds like.

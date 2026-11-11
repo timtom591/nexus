@@ -1236,6 +1236,27 @@
     var cmpCard = compareCard(cmp);
     if (cmpCard) body.appendChild(cmpCard);
 
+    // v4.1: delivery facts. Exact counts computed by the server from the transcript; not marks.
+    var dv = report.delivery;
+    if (dv && typeof dv.iCount === 'number' && typeof dv.weCount === 'number') {
+      var dList = el('ul', { className: 'facts' });
+      dList.appendChild(el('li', { text: 'You said "I" ' + dv.iCount + (dv.iCount === 1 ? ' time' : ' times') + ' and "we" ' + dv.weCount + (dv.weCount === 1 ? ' time.' : ' times.') }));
+      if (dv.weCount > dv.iCount) {
+        dList.appendChild(el('li', { text: 'More "we" than "I": make sure it is clear what you did yourself.' }));
+      }
+      var hedges = Array.isArray(dv.hedges) ? dv.hedges.filter(function (h) { return h && typeof h.phrase === 'string' && typeof h.count === 'number'; }) : [];
+      if (hedges.length) {
+        dList.appendChild(el('li', { text: 'Hedging phrases: ' + hedges.map(function (h) { return '"' + h.phrase + '" ' + h.count; }).join(', ') + '.' }));
+      } else {
+        dList.appendChild(el('li', { text: 'No hedging phrases from our list.' }));
+      }
+      body.appendChild(el('section', { className: 'card', attrs: { id: 'delivery-card' } }, [
+        el('h2', { text: 'Delivery facts' }),
+        el('p', { className: 'hint', text: 'Counted exactly from your transcript by fixed rules. These are facts, not marks: they do not change your score.' }),
+        dList
+      ]));
+    }
+
     // v4.0: a tighter version of the answer and a question to practise next. Both are optional
     // and arrive already checked by the server; they are shown as text only.
     if (typeof report.strongerVersion === 'string' && report.strongerVersion) {

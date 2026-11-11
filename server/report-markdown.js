@@ -232,6 +232,20 @@ function toMarkdown(report, opts) {
     lines.push('');
   }
 
+  const d = isObj(report.delivery) ? report.delivery : null;
+  if (d && Number.isFinite(d.iCount) && Number.isFinite(d.weCount)) {
+    lines.push('## Delivery facts', '');
+    lines.push('*Counted exactly from your transcript. These are facts, not marks.*', '');
+    lines.push(`- You said "I" ${d.iCount} time${d.iCount === 1 ? '' : 's'} and "we" ${d.weCount} time${d.weCount === 1 ? '' : 's'}.`);
+    const hedges = Array.isArray(d.hedges) ? d.hedges.filter((h) => isObj(h) && str(h.phrase) && Number.isFinite(h.count)) : [];
+    if (hedges.length) {
+      lines.push(`- Hedging phrases: ${hedges.map((h) => `"${str(h.phrase)}" ${h.count}`).join(', ')}.`);
+    } else {
+      lines.push('- No hedging phrases from our list.');
+    }
+    lines.push('');
+  }
+
   const stronger = str(report.strongerVersion);
   if (stronger) {
     lines.push('## A tighter version, using only what you said', '');

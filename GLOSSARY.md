@@ -6,6 +6,8 @@ Terms as this codebase and its docs use them. Where a term has a narrower meanin
 
 **Attempt.** Any request that reaches a paid provider (transcription or scoring), whether it succeeds or not. Attempts have their own daily cap and are never given back, because the provider has already charged (ADR 0003).
 
+**Delivery facts.** Exact counts taken from the transcript by fixed rules: "I" versus "we", and a short list of hedging phrases. Shown on the report as facts, never as marks (`server/scoring/delivery.js`).
+
 **Demo mode** (also "mock mode"). Running with no API keys: transcription and scoring return fixed sample output, nothing leaves the machine, and nothing costs money. Everything before the founder's real-key test has been checked in demo mode only.
 
 **Free limit.** Answers a visitor may score per UTC day without a pass. 1 with real keys, 5 in demo mode, or `FREE_DAILY_LIMIT`. Keyed on the client address (ADR 0004).
