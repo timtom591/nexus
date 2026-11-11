@@ -86,7 +86,7 @@
 
     <h2>How long data is kept</h2>
     <ul>
-      <li><strong>Audio, transcript and scores:</strong> the app stores none of them. Audio exists only for the length of one request.</li>
+      <li><strong>Audio, transcript and scores:</strong> the app stores none of them. On the server, audio exists only for the length of one request. In your browser, your last recording stays in the open tab so you can listen back to it; it is not stored or sent again, and it is deleted when you start another answer or close the tab.</li>
       <li><strong>IP address counts:</strong> held in memory for the day and lost when the server restarts.</li>
       <li><strong>Usage totals:</strong> the server keeps four running numbers (answers scored, first answers, repeat answers, and visits that came back for a second answer) so the operator can see whether people use it more than once. Your browser sends only which answer this is in the current visit (1, 2, 3...). No IP address, pass code, question or anything else about you is attached to these numbers. They are held in memory and lost when the server restarts.</li>
       <li><strong>Pass codes and payment records:</strong> payment records are held by Stripe, and the operator may keep a record of which codes were issued and to whom, for accounting and refund purposes. Accounting records are usually kept for several years.</li>

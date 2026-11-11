@@ -15,6 +15,7 @@ A practice tool for one-way video interviews, the kind firms use to screen sprin
 - Your transcript on the report, with Copy and Download.
 - A tighter version of your own answer, and a suggested question to practise next.
 - Answer and prep times you can set to match your interview.
+- A player to listen back to your own answer.
 
 ## Plan (shareable)
 
@@ -30,7 +31,8 @@ What Claude is doing in the current build session, newest first. Each version al
 
 **11 Nov 2026**
 
-- **Next: v5.2 listen back to your answer, v5.3 honest labels for motivation and situational questions, v6.0 a three-question mock interview for pass holders.** Round 7 of the council approved these (`docs/idea-log.md`). The mock interview must not be sold until you have run one real three-answer set.
+- **Done, v5.2: listen back to your answer.** Your report has an audio player for the recording you just made. It stays in your tab only and is deleted when you start another answer. **Please check it once in a browser**: record an answer in demo mode and press play. I could not, because the machine was short of memory.
+- **Next: v5.3 honest labels for motivation and situational questions, v6.0 a three-question mock interview for pass holders.** Round 7 of the council approved these (`docs/idea-log.md`). The mock interview must not be sold until you have run one real three-answer set.
 - **Done, v5.1: match your interview's timings.** Pick 1 minute, 1 minute 30 seconds or 2 minutes to answer, and 30 seconds or 1 minute to prepare. Not checked in a browser: the machine was short of memory.
 
 - **Done, v3.1: keep your report.** Your report now shows what you said, and has Copy report and Download report buttons. Nothing is stored: the text comes with the report and lives in the page only. Checked in Chrome in demo mode.

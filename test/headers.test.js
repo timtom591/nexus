@@ -10,8 +10,24 @@ const { createServer } = require('../server/index');
 const { createLimiter } = require('../server/limits');
 
 const EXPECTED_CSP =
-  "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'self'; " +
+  "default-src 'self'; img-src 'self' data:; media-src 'self' blob:; style-src 'self'; script-src 'self'; connect-src 'self'; " +
   "frame-ancestors 'none'; base-uri 'none'; form-action 'none'";
+
+// v5.2 added media-src blob: so the page can replay the visitor's own recording. Nothing else
+// may loosen with it: scripts and connections stay on this site, and blob:/data: go no further.
+test('the policy allows blob: for media only', () => {
+  const parts = Object.fromEntries(EXPECTED_CSP.split(';').map((p) => {
+    const [name, ...rest] = p.trim().split(/\s+/);
+    return [name, rest.join(' ')];
+  }));
+  assert.equal(parts['media-src'], "'self' blob:");
+  assert.equal(parts['script-src'], "'self'");
+  assert.equal(parts['connect-src'], "'self'");
+  assert.equal(parts['default-src'], "'self'");
+  assert.equal(EXPECTED_CSP.match(/blob:/g).length, 1);
+  assert.equal(EXPECTED_CSP.match(/data:/g).length, 1, 'data: stays on img-src only');
+  assert.doesNotMatch(EXPECTED_CSP, /unsafe|\*/);
+});
 
 const REAL_PUBLIC = path.resolve(__dirname, '..', 'public');
 const TRANSCRIPT = { text: 'I led the team through a hard week and we shipped on time.', durationSec: 42.5, words: [] };

@@ -123,8 +123,10 @@ class HttpError extends Error {
   }
 }
 
+// media-src allows blob: only so the page can replay the visitor's own recording, which never
+// leaves their tab again (v5.2). Scripts and connections stay limited to this site.
 const CSP =
-  "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'self'; " +
+  "default-src 'self'; img-src 'self' data:; media-src 'self' blob:; style-src 'self'; script-src 'self'; connect-src 'self'; " +
   "frame-ancestors 'none'; base-uri 'none'; form-action 'none'";
 
 const BASE_HEADERS = {

@@ -2,6 +2,21 @@
 
 Versions are named `v<major>.<minor>`. The minor number goes up for small changes, the major number for big ones such as new features. Each version has its own branch and git tag.
 
+## v5.2: listen back to your answer
+
+Round 7, candidate 4, approved 2 to 1. A transcript cannot show pace, tone or trailing off.
+
+**Added**
+- "Listen back": an audio player on your own report, under "What you said". It plays the recording you just made.
+- The recording stays in the open tab only. It is not stored and not sent again. It is dropped, and its address revoked, when you start another answer, go back to the start or close the page. The sample report has no player.
+- If a phone cannot replay its own recording format, the card hides itself and shows no error.
+- The security policy gained exactly one thing: `media-src 'self' blob:`, so the page may play audio it made itself. A new test checks that scripts and connections are still limited to this site and that `blob:` appears nowhere else.
+- The privacy page now says audio exists on the server only for the length of one request, and that the last recording stays in your tab for listening back. The landing tile says audio is deleted "from our server".
+
+**Verified:** 5 new tests in `test/listen-back.test.js` and 1 in `test/headers.test.js`; 555 tests pass.
+
+**Not checked in a browser, and it should be:** the demo server was not started because this machine was short of memory. Nobody has yet heard a recording play back under the new security policy, on a laptop or a phone. Check it once before relying on it: record an answer in demo mode and press play on the report.
+
 ## v5.1: match your interview's timings
 
 Round 7, candidate 2, approved by all three advisors in a reduced form (`docs/idea-log.md`). The app always used 30 seconds to prepare and 2 minutes to answer, though interview invitations differ and the server already accepted other answer times.

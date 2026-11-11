@@ -120,6 +120,20 @@
   }
 
   // Stops everything in flight. Safe to call at any time.
+  // Listen back (v5.2): the last recording, held in this tab only so it can be replayed on the
+  // report. Never stored, never sent again. Dropped when another answer starts, on going back
+  // to the start, and when the page closes.
+  var playback = { blob: null, url: '' };
+  function keepPlayback(blob) {
+    dropPlayback();
+    playback.blob = blob;
+  }
+  function dropPlayback() {
+    if (playback.url) { try { URL.revokeObjectURL(playback.url); } catch (e) { /* ignore */ } }
+    playback.url = '';
+    playback.blob = null;
+  }
+
   function teardown() {
     run.id += 1;
     clearTimers();
@@ -134,6 +148,7 @@
       if (rec.state !== 'inactive') { try { rec.stop(); } catch (e) { /* ignore */ } }
     }
     run.chunks = [];
+    dropPlayback();
     run.micPending = false;
     run.startedAt = 0;
     run.hiddenStop = false;
@@ -843,6 +858,7 @@
       showError('No audio was captured. Check your microphone and try again.', 'Record again', beginSession);
       return;
     }
+    keepPlayback(blob);
     blobToBase64(blob).then(function (b64) {
       if (myId !== run.id) return;
       if (b64.length > MAX_BASE64_CHARS) {
@@ -1174,6 +1190,21 @@
       ans.appendChild(el('p', { className: 'hint', text: 'This is the text the marking was based on. If words are wrong here, the recording was hard to hear.' }));
       ans.appendChild(el('p', { text: said }));
       body.appendChild(ans);
+    }
+    if (playback.blob && typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function') {
+      try {
+        if (!playback.url) playback.url = URL.createObjectURL(playback.blob);
+        var player = el('audio', { attrs: { controls: '', preload: 'metadata', id: 'listen-back', 'aria-label': 'Your recorded answer' } });
+        var listen = el('section', { className: 'card' }, [
+          el('h2', { text: 'Listen back' }),
+          el('p', { className: 'hint', text: 'Hear your pace and tone, which the text cannot show. Your recording stays in this tab only. It is not stored or sent again, and it is deleted when you start another answer or close the tab.' }),
+          player
+        ]);
+        // Some phones cannot replay their own recording format: hide the card, show no error.
+        player.addEventListener('error', function () { listen.hidden = true; });
+        player.src = playback.url;
+        body.appendChild(listen);
+      } catch (e) { /* no player; the report is unaffected */ }
     }
     var markdown = data && typeof data.markdown === 'string' ? data.markdown : '';
     if (!markdown) return;
