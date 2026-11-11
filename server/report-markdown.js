@@ -94,7 +94,23 @@ function notesOf(report) {
 }
 
 // Each part as { name, score, max, subs: [{ name, score, max, quote, tip }] } (null if missing).
-function partsOf(report, fluencyMeasured) {
+// Labels for a question that is not about past experience (v5.3). They name what the scoring
+// prompt already tells the model to look for in that case, so the report says what was marked.
+// The marks and the JSON keys are the same; only the words differ.
+const STRUCTURE_SUBS = [
+  ['situation', 'A concrete situation'],
+  ['action', 'A reasoned course of action'],
+  ['result', 'The result you expect'],
+  ['takeaway', 'Takeaway'],
+];
+const STRUCTURE_NOTE =
+  'This was not a past-experience question, so these marks look for a concrete situation, a reasoned course of action, the result you expect and a takeaway.';
+
+function isStory(kind) {
+  return kind !== 'motivation' && kind !== 'situational';
+}
+
+function partsOf(report, fluencyMeasured, kind) {
   const p = isObj(report.parts) ? report.parts : {};
   const out = [];
   const withSubs = (key, name, defMax, defs) => {
@@ -122,7 +138,11 @@ function partsOf(report, fluencyMeasured) {
       tip: str(s.tip),
     });
   };
-  withSubs('star', 'STAR structure', 30, STAR_SUBS);
+  if (isStory(kind)) withSubs('star', 'STAR structure', 30, STAR_SUBS);
+  else {
+    withSubs('star', 'Structure', 30, STRUCTURE_SUBS);
+    if (out.length) out[out.length - 1].note = STRUCTURE_NOTE;
+  }
   withSubs('answersQuestion', 'Answers the question', 25, AQ_SUBS);
   if (fluencyMeasured && isObj(p.fluency)) {
     out.push({ key: 'fluency', name: 'Fluency', score: num(p.fluency.score), max: num(p.fluency.maxScore, 15), subs: [] });
@@ -202,12 +222,13 @@ function toMarkdown(report, opts) {
     lines.push('');
   }
 
-  for (const part of partsOf(report, fluencyMeasured)) {
+  for (const part of partsOf(report, fluencyMeasured, opts.kind)) {
     if (part.notMeasured) {
       lines.push(`## ${part.name}: not measured`, '', NO_FLUENCY_SENTENCE, '');
       continue;
     }
     lines.push(`## ${part.name}: ${fmt(part.score)}/${fmt(part.max)}`, '');
+    if (part.note) lines.push(`*${part.note}*`, '');
     if (part.key === 'fluency') {
       for (const l of fluencyLines(report)) lines.push(`- ${l}`);
       lines.push('');
@@ -293,7 +314,7 @@ function chatNotes(report) {
 function chatDetailed(report, opts) {
   const lines = chatHeader(report, opts);
   lines.push(...chatFixes(report));
-  for (const part of partsOf(report, opts.fluencyMeasured)) {
+  for (const part of partsOf(report, opts.fluencyMeasured, opts.kind)) {
     if (part.notMeasured) {
       lines.push(`*${part.name}: not measured*`, NO_FLUENCY_SENTENCE, '');
       continue;
@@ -322,7 +343,7 @@ function chatDetailed(report, opts) {
 function chatCompact(report, opts, { withQuote, fixLen }) {
   const lines = chatHeader(report, opts);
   lines.push(...chatFixes(report, fixLen));
-  const parts = partsOf(report, opts.fluencyMeasured);
+  const parts = partsOf(report, opts.fluencyMeasured, opts.kind);
   lines.push('*Part scores*');
   for (const part of parts) {
     if (part.notMeasured) lines.push(`${part.name}: not measured`);
@@ -364,11 +385,12 @@ function reportToText(report, options = {}) {
     fluencyMeasured = true,
     format = 'markdown',
     full = false,
+    kind,
   } = isObj(options) ? options : {};
   const r = isObj(report) ? report : {};
   if (r.insufficient === true) return insufficientText(r) + '\n';
-  const opts = { transcript, question, company, fluencyMeasured: fluencyMeasured !== false, full: full === true };
+  const opts = { transcript, question, company, fluencyMeasured: fluencyMeasured !== false, full: full === true, kind };
   return format === 'chat' ? toChat(r, opts) : toMarkdown(r, opts);
 }
 
-module.exports = { reportToText, displayTotal, LABEL, NO_FLUENCY_SENTENCE, CHAT_LIMIT };
+module.exports = { STRUCTURE_SUBS, STRUCTURE_NOTE, reportToText, displayTotal, LABEL, NO_FLUENCY_SENTENCE, CHAT_LIMIT };

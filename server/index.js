@@ -18,6 +18,7 @@ function reportFile(report, { question, company, transcript } = {}) {
     let out = reportToText(report, {
       transcript,
       question: question && question.text,
+      kind: question && question.kind,
       company: typed ? null : company,
     });
     if (typed) out += `\nValues you typed: ${company.values.join(', ')}\n`;
@@ -658,6 +659,8 @@ function createServer(deps = {}) {
         // The same report as plain text, so the browser can offer Copy and Download. It is built
         // here from data already in this response; nothing is kept and there is no second request.
         markdown: reportFile(report, { question, company, transcript }),
+        // behavioural, motivation or situational: the page labels the structure marks to match (v5.3).
+        questionKind: question && typeof question.kind === 'string' ? question.kind : 'behavioural',
       },
       remainingHeaders,
     );

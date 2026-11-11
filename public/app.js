@@ -919,7 +919,7 @@
         run.pendingPayload = null; // audio no longer needed in memory
         // Pass holders get their count from the pass check instead, so ignore the free header then.
         freeRemaining = sentCode ? null : parseFreeRemaining(r.freeRemaining);
-        renderReport(r.body.report);
+        renderReport(r.body.report, { kind: r.body.questionKind });
         appendKeep(r.body);
         if (sentCode && sentCode === passCode) checkPass(sentCode, 'refresh'); // update "answers left today"
         return;
@@ -1363,12 +1363,26 @@
 
     var p = report.parts || {};
     if (p.star) {
-      body.appendChild(partCard('STAR structure', p.star.score, p.star.max || 30, [
-        ['Situation and task', p.star.situation],
-        ['Action', p.star.action],
-        ['Result', p.star.result],
-        ['Takeaway', p.star.takeaway]
-      ]));
+      // v5.3: a motivation or situational question is not a past-experience story, so the labels
+      // name what the marking looked for in that case. Same marks, same order; only the words differ.
+      var kind = opts && opts.kind;
+      if (kind === 'motivation' || kind === 'situational') {
+        var structCard = partCard('Structure', p.star.score, p.star.max || 30, [
+          ['A concrete situation', p.star.situation],
+          ['A reasoned course of action', p.star.action],
+          ['The result you expect', p.star.result],
+          ['Takeaway', p.star.takeaway]
+        ]);
+        structCard.appendChild(el('p', { className: 'hint', text: 'This was not a past-experience question, so these marks look for a concrete situation, a reasoned course of action, the result you expect and a takeaway.' }));
+        body.appendChild(structCard);
+      } else {
+        body.appendChild(partCard('STAR structure', p.star.score, p.star.max || 30, [
+          ['Situation and task', p.star.situation],
+          ['Action', p.star.action],
+          ['Result', p.star.result],
+          ['Takeaway', p.star.takeaway]
+        ]));
+      }
     }
     if (p.answersQuestion) {
       body.appendChild(partCard('Answers the question', p.answersQuestion.score, p.answersQuestion.max || 25, [

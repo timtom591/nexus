@@ -2,6 +2,20 @@
 
 Versions are named `v<major>.<minor>`. The minor number goes up for small changes, the major number for big ones such as new features. Each version has its own branch and git tag.
 
+## v5.3: honest labels for motivation and situational questions
+
+Round 7, candidate 3, in the reduced form the council split on. Seventeen of the 36 bank questions are "why this role?" or "what would you do?" questions, but their report card was headed "STAR structure" with "Situation and task" and "Result", which reads as mis-marking.
+
+**Changed**
+- For a motivation or situational question, the card is now headed "Structure", with the parts named "A concrete situation", "A reasoned course of action", "The result you expect" and "Takeaway". A line under it says why. These are the things the scoring prompt already tells the model to look for on such questions, so the report now says what was actually marked.
+- The same labels appear in the copied and downloaded report.
+- Past-experience questions keep "STAR structure" exactly as before. So does a question you type yourself, because the app cannot know its kind.
+- The response from `/api/score` gained `questionKind`.
+
+**Deliberately not changed:** the scoring prompt, the marks, their order and the totals. A test pins the prompt with a fingerprint and fails if it changes, with a message to rerun the consistency check on a real key first. New marking anchors for these question kinds were approved by two advisors but wait for that run, on the risk officer's advice.
+
+**Verified:** 7 new tests in `test/question-kind.test.js`; 562 tests pass. Not checked in a browser (the machine was short of memory).
+
 ## v5.2: listen back to your answer
 
 Round 7, candidate 4, approved 2 to 1. A transcript cannot show pace, tone or trailing off.
