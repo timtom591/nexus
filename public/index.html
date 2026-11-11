@@ -191,10 +191,15 @@
       <h1 id="h-report" tabindex="-1">Your report</h1>
       <p id="sample-banner" class="banner sample-banner" hidden><strong>Sample report: not your answer.</strong> This is a fixed example to show how marking works.</p>
       <div id="report-body"></div>
+      <div id="free-used" class="message info free-used" hidden>
+        <p id="free-used-text">Today's free answer is used. It resets at midnight UTC.</p>
+        <p id="free-used-pass" hidden>If you want to keep practising, you can <a id="free-used-pass-link" href="#" target="_blank" rel="noopener noreferrer">get a season pass</a>.</p>
+      </div>
       <div class="actions">
         <button type="button" id="btn-again" class="btn primary">Try the same question again</button>
         <button type="button" id="btn-new" class="btn">Choose a different question</button>
         <button type="button" id="btn-sample-back" class="btn primary" hidden>Back to start</button>
+        <button type="button" id="btn-free-back" class="btn primary" hidden>Back to start</button>
       </div>
     </section>
   </main>

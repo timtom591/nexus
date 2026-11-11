@@ -51,6 +51,18 @@
   // in this variable only, so it resets on reload. No identifier is sent with it.
   var scoredThisVisit = 0;
 
+  // Free answers left today, from the X-Free-Remaining header of the last successful free score.
+  // Held in this variable only (never localStorage, sessionStorage or cookies; see ADR 0002/0005),
+  // so it is forgotten on reload. null means unknown, or the answer was scored with a pass.
+  var freeRemaining = null;
+  var FREE_USED_TEXT = 'Today\'s free answer is used. It resets at midnight UTC.';
+
+  // Reads the X-Free-Remaining header value: a whole number of 0 or more, else null.
+  function parseFreeRemaining(v) {
+    if (typeof v !== 'string' || !/^\s*\d{1,9}\s*$/.test(v)) return null;
+    return parseInt(v, 10);
+  }
+
   // Season pass state. passCode is held in memory; localStorage is only a convenience.
   var PASS_KEY = 'interview-practice-pass-code';
   var PASS_CODE_RE = /^[A-Za-z0-9._-]{1,400}$/;
@@ -579,6 +591,15 @@
   // Starts the prep countdown. The microphone is NOT requested here: it is only
   // requested when recording starts (see startRecording).
   function beginSession() {
+    // Today's free answer is used and there is no pass: a new recording would only be refused
+    // after the person had prepared and spoken, so stop here and say so. Covers every way in:
+    // Start, "Try the same question again" and "Practise this question".
+    if (freeRemaining === 0 && !(passesOn() && passCode)) {
+      $('setup-error').textContent = FREE_USED_TEXT + (payUrl() ? ' If you want to keep practising, there is a "Get a season pass" button on this page.' : '');
+      $('setup-error').hidden = false;
+      show('setup', false);
+      return;
+    }
     var problem = supportCheck();
     if (problem) {
       $('setup-error').textContent = problem;
@@ -859,7 +880,9 @@
       signal: ctrl ? ctrl.signal : undefined
     }).then(function (res) {
       return res.json().catch(function () { return null; }).then(function (body) {
-        return { status: res.status, ok: res.ok, body: body };
+        var free = null;
+        try { free = res.headers && res.headers.get ? res.headers.get('X-Free-Remaining') : null; } catch (e) { free = null; }
+        return { status: res.status, ok: res.ok, body: body, freeRemaining: free };
       });
     }).then(function (r) {
       if (myId !== run.id) return;
@@ -868,6 +891,8 @@
 
       if (r.ok && r.body && r.body.report) {
         run.pendingPayload = null; // audio no longer needed in memory
+        // Pass holders get their count from the pass check instead, so ignore the free header then.
+        freeRemaining = sentCode ? null : parseFreeRemaining(r.freeRemaining);
         renderReport(r.body.report);
         appendKeep(r.body);
         if (sentCode && sentCode === passCode) checkPass(sentCode, 'refresh'); // update "answers left today"
@@ -1090,8 +1115,15 @@
   function setReportMode(isSample) {
     $('sample-banner').hidden = !isSample;
     $('btn-sample-back').hidden = !isSample;
-    $('btn-again').hidden = isSample;
-    $('btn-new').hidden = isSample;
+    // After the last free answer of the day, offer no new recording (it would only be refused).
+    var used = !isSample && freeRemaining === 0;
+    $('btn-again').hidden = isSample || used;
+    $('btn-new').hidden = isSample || used;
+    $('free-used').hidden = !used;
+    $('btn-free-back').hidden = !used;
+    var url = used ? payUrl() : '';
+    $('free-used-pass').hidden = !url;
+    if (url) $('free-used-pass-link').href = url;
     $('h-report').textContent = isSample ? 'Sample report' : 'Your report';
   }
 
@@ -1203,7 +1235,7 @@
       body.appendChild(el('div', { className: 'message info', text: msg }));
       body.appendChild(el('p', { text: 'Aim for at least a few sentences, and speak for most of the time you have.' }));
       show('report');
-      announce('Not enough to score. ' + msg);
+      announce('Not enough to score. ' + msg + freeUsedSuffix(isSample));
       return;
     }
 
@@ -1272,7 +1304,7 @@
         el('p', { className: 'question', text: report.nextQuestion }),
         el('p', { className: 'hint', text: 'Picked by the AI to work on your weakest part. It is for practice only: no employer has said they will ask it.' })
       ]);
-      if (!isSample && selection) {
+      if (!isSample && selection && freeRemaining !== 0) {
         var practiseBtn = el('button', { className: 'btn', text: 'Practise this question', attrs: { type: 'button', id: 'btn-practise-next' } });
         practiseBtn.addEventListener('click', function () { practiseNext(report.nextQuestion); });
         nextCard.appendChild(el('div', { className: 'actions' }, [practiseBtn]));
@@ -1309,7 +1341,11 @@
     if (p.role) body.appendChild(partCard('Role fit', p.role.score, p.role.max || 15, [['Evidence for the role', p.role]]));
 
     show('report');
-    announce((isSample ? 'Sample report, not your answer. ' : 'Report ready. ') + 'Practice score ' + total + ' out of 100.' + (cmpCard ? ' A comparison with your last attempt is included.' : ''));
+    announce((isSample ? 'Sample report, not your answer. ' : 'Report ready. ') + 'Practice score ' + total + ' out of 100.' + (cmpCard ? ' A comparison with your last attempt is included.' : '') + freeUsedSuffix(isSample));
+  }
+
+  function freeUsedSuffix(isSample) {
+    return (!isSample && freeRemaining === 0) ? ' ' + FREE_USED_TEXT : '';
   }
 
   function showSample() {
@@ -1344,6 +1380,8 @@
   function goSetup() {
     lastAttempt = null; // back to the start: forget the previous attempt
     teardown();
+    $('free-used').hidden = true;
+    $('btn-free-back').hidden = true;
     $('btn-start').disabled = !$('consent').checked;
     show('setup');
   }
@@ -1364,6 +1402,7 @@
     $('btn-reload').addEventListener('click', loadConfig);
     $('btn-sample').addEventListener('click', showSample);
     $('btn-sample-back').addEventListener('click', goSetup);
+    $('btn-free-back').addEventListener('click', goSetup);
     $('pass-form').addEventListener('submit', onPassSubmit);
     $('btn-pass-remove').addEventListener('click', onPassRemove);
     $('pass-code').addEventListener('input', function () { setPassInvalid(false); });

@@ -333,6 +333,9 @@ a.btn.primary { color: var(--on-primary); }
 .message.error { background: var(--danger-bg); color: var(--danger-text); border-color: var(--danger-border); }
 .message.info { background: var(--primary-soft); color: var(--on-primary-soft); border-color: var(--primary); }
 .message.success { background: var(--success-bg); color: var(--success-text); border-color: var(--success-border); }
+.free-used p { margin: 0; }
+.free-used p + p { margin-top: var(--sp-2); }
+.free-used a { color: inherit; }
 
 /* Setup */
 .sample-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-4); margin: 0 0 var(--sp-5); }

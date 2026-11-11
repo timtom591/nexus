@@ -2,6 +2,25 @@
 
 Versions are named `v<major>.<minor>`. The minor number goes up for small changes, the major number for big ones such as new features. Each version has its own branch and git tag.
 
+## v4.2: say when today's free answer is used, before another recording
+
+Round 5, candidate 1 (approved by all three advisors, reduced). It was planned as v2.24; a builder had finished it when a usage limit cut the session off, and the manager carried the work onto the v4.1 code and finished it.
+
+**The bug:** with real keys the free limit is 1 answer a day. The server sends `X-Free-Remaining` with each scored answer, but the page ignored it. After the free report it still offered "Try the same question again", so the visitor prepared and recorded a full answer, got a 429 and lost the recording.
+
+**Changed**
+- The page reads `X-Free-Remaining` from a successful free score and keeps it in a page variable only, never in browser storage. It is ignored for pass holders, who already get their count from the pass check.
+- At 0, the report hides "Try the same question again", "Choose a different question" and v4.0's "Practise this question". It shows "Today's free answer is used. It resets at midnight UTC." and a "Back to start" button. A quiet "get a season pass" line appears only when a payment link is set. There is no countdown and no urgency wording. Screen readers hear the notice with the report announcement.
+- `beginSession` refuses to start a new recording in that state unless a pass code is active, and shows the same message on the start page. That covers Start, retry and practise-next.
+- With answers left, a missing header, or the sample report, nothing changes.
+
+**Verified:** in Chromium at iPhone 13 size, demo mode:
+- at `FREE_DAILY_LIMIT=1`, the notice shows, the three buttons are gone, Back to start works, and pressing Start again shows the message without starting a countdown or sending a request;
+- with a payment link set, the pass line also shows;
+- at `FREE_DAILY_LIMIT=5`, the old buttons show and there is no notice.
+
+501 tests pass, 1 todo.
+
 ## v4.1: delivery facts
 
 Round 6, idea 7, approved reduced: exact counts only. The cut part, time spent on each STAR part, was not built.
