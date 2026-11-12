@@ -12,6 +12,8 @@ const ROOT = path.join(__dirname, '..');
 const questions = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'questions.json'), 'utf8'));
 
 const KINDS = ['behavioural', 'motivation', 'situational'];
+// Technical and case-study questions (v7.0) are marked on their own scheme (server/scoring/technical.js).
+const ALL_KINDS = [...KINDS, 'technical'];
 const TRACKS = ['general', 'finance', 'consulting', 'law', 'audit', 'technology'];
 
 // Employers and platforms students commonly apply to. None may appear in a question.
@@ -35,7 +37,7 @@ test('every question has the fields the app and the prompt need', () => {
     assert.ok(!texts.has(q.text.toLowerCase()), `duplicate text ${q.id}`);
     texts.add(q.text.toLowerCase());
     assert.ok(typeof q.skill === 'string' && q.skill.length >= 5, `skill for ${q.id}`);
-    assert.ok(KINDS.includes(q.kind), `kind for ${q.id}`);
+    assert.ok(ALL_KINDS.includes(q.kind), `kind for ${q.id}`);
     assert.ok(TRACKS.includes(q.track), `track for ${q.id}`);
   }
 });

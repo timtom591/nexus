@@ -422,3 +422,6 @@ module.exports = {
   RUBRIC, buildPrompt, parseAndNormalise, cleanStrongerVersion, cleanNextQuestion, hasNewNumber,
   STRONGER_MAX_WORDS, NEXT_QUESTION_MAX_CHARS,
 };
+
+// Shared with server/scoring/technical.js (v7.0), which marks a different kind of answer the same careful way.
+module.exports.shared = { extractJson, quoteInTranscript, clampInt, badOutput, TRANSCRIPT_START, TRANSCRIPT_END };

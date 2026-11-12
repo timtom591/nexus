@@ -2,6 +2,31 @@
 
 Versions are named `v<major>.<minor>`. The minor number goes up for small changes, the major number for big ones such as new features. Each version has its own branch and git tag.
 
+## v7.0: technical and case-study answers
+
+Asked for by the founder directly, outside a council round: test technical skills, where the student talks about a case study they studied and is checked for accuracy, with the marking based on how technical answers are really marked. A new feature with its own marking scheme, so the major number goes up. The full scheme, its sources and its limits are in `docs/technical-marking.md`.
+
+**Added**
+- A "Technical and case study" group in the question list, with 8 questions across the six types of role (for example "Using a case study you have studied, explain why one organisation's strategy succeeded or failed"). A question you type yourself can be ticked as technical.
+- A separate marking scheme out of 100: knowledge and accuracy (30), application to the case (25), analysis and judgement (30), fluency (15). Every mark still comes with a quote from the answer.
+- The scheme follows how exam boards and professional bodies mark case-study answers: knowledge, application, analysis and evaluation are judged separately; generic answers that could be about any organisation lose the most marks; naming the case is not enough; a definition is not analysis; a judgement needs more than one side.
+- An "Accuracy check" card listing up to five specific statements from the answer, each quoted exactly.
+- Two optional boxes for technical questions: the case study or topic, and the student's own notes (up to 4,000 characters).
+
+**How accuracy is kept honest.** The AI cannot see the student's case study, so the report never pretends it can.
+- With notes pasted: each statement is compared with those notes and nothing else. Verdicts are "Matches your notes", "Differs from your notes" and "Not in your notes". One statement that differs caps the accuracy mark at 70%; two or more cap it at 40%.
+- Without notes: statements are compared with the AI's general knowledge, and the only verdicts allowed are "Looks right" and "Check this". The code discards any other verdict, so the report cannot call a statement wrong on the AI's say-so.
+- The report always says which of the two was used, and that the notes themselves are not checked.
+
+**Kept separate from the rest**
+- Interview questions are marked exactly as before: the interview scoring prompt is unchanged and still pinned by its fingerprint test.
+- Technical questions stay out of the mock interview, the attempt comparison, the rewritten answer and the "I versus we" count, which do not fit them. Company values and the job description are not used for them.
+- The case study name, the notes and a typed question are capped, refused before any paid call if they read like instructions to the marker, and labelled as untrusted in the prompt. The privacy page says the name and notes are sent to Anthropic for marking.
+
+**Verified:** 17 new tests in `test/technical.test.js`; 596 tests pass. In headless Chrome in demo mode: the extra boxes appear only for technical questions, a run with notes and a run without each show the right accuracy wording and parts, the copied report includes them, a mock interview refuses a technical question, and an interview question afterwards is marked the old way.
+
+**Not verified, and this is the part that matters most:** real marking. In demo mode the marks and the checked statements are a fixed sample taken from an interview story, so nothing here shows how well a real AI model judges a real technical answer, how often "Looks right" is itself wrong, or whether it follows the notes-only rule. That needs a real key and a few real answers on cases you know well. The sources were taken from web search summaries and not read in full.
+
 ## v6.0: mock interview, three questions back to back
 
 Round 7, candidate 1, approved 2 to 1 in a reduced form. A big new feature, so the major number goes up. A real one-way interview is several questions in a row with no feedback between them; until now Nexus was one question, one report. This is also the first thing a pass buys besides volume: a set uses three answers, and the free limit is one a day.

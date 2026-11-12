@@ -112,3 +112,13 @@ Everything round 6 approved is built (v3.0 to v4.2), and the redesign is v5.0. T
 | 5 | Session sheet | Rejected as specified | It repeats the report download, and a free visitor never reaches two answers. A single download of all three reports is folded into the mock set. |
 
 The contrarian's warning stands above all of these: the kill date is under four weeks away and no real-key run has happened. That run costs money, so it is the founder's to start.
+
+## Council on direction (12 Nov 2026), and v7.0
+
+The founder asked the council where to go next. All five advisors (contrarian, first principles, expansionist, outsider, executor) chose the same thing: stop building, and this week get API keys with spend caps, run a real answer through, deploy, and message people. They agreed because the product has never run with a real key, no student has seen it and the ledger shows no messages sent. Peer review was skipped as there was nothing to settle. Points the founder still has to act on: 30 messages cannot produce 20 payers, so society group chats are needed; the application season may be ending; cost per answer is unknown.
+
+| Idea | Verdict | Reason |
+|---|---|---|
+| Technical and case-study answers | Built at the founder's direct request (v7.0), outside a council round | The founder asked for it after the verdict above. Built with its own marking scheme drawn from exam mark schemes and examiner reports, and with accuracy checks that say what they were checked against. See `docs/technical-marking.md`. |
+
+The council's recommendation is unchanged by v7.0, and v7.0 adds one more thing that only a real-key run can validate.

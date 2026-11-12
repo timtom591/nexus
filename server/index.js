@@ -50,6 +50,10 @@ const MAX_JD_CHARS = 10000;
 // A question the visitor types (not from the bank) and values they type are untrusted prompt input:
 // short caps, a narrow character set for values, and a refusal if either addresses the scorer.
 const MAX_OWN_QUESTION_CHARS = 300;
+// Technical answers: the name of the case study and the visitor's own notes to check against.
+const MAX_CASE_STUDY_CHARS = 80;
+const MAX_NOTES_CHARS = 4000;
+const CASE_STUDY_RE = /^[\p{L}\p{N}][\p{L}\p{N} .,&'()/:’-]*$/u;
 const MAX_OWN_VALUES = 6;
 const MAX_OWN_VALUE_CHARS = 40;
 const OWN_VALUE_RE = /^\p{L}[\p{L} '’-]*$/u;
@@ -485,10 +489,39 @@ function createServer(deps = {}) {
     const attempt = parseAttempt(body.attempt);
     if (attempt === undefined) throw new HttpError(400, `attempt must be a whole number from 1 to ${MAX_ATTEMPT}`);
 
-    return { questionText: body.question.trim(), companyId, companyValues, jobDescription, audio, mimeType, limitSec, attempt };
+    // Technical answers (v7.0). All three are typed by the visitor, so all are untrusted prompt
+    // input: capped, checked for text aimed at the marker, and refused before any paid call.
+    if (body.technical !== undefined && typeof body.technical !== 'boolean') {
+      throw new HttpError(400, 'technical must be true or false');
+    }
+    let caseStudy = '';
+    if (body.caseStudy !== undefined && body.caseStudy !== null) {
+      if (typeof body.caseStudy !== 'string') throw new HttpError(400, 'caseStudy must be text');
+      caseStudy = body.caseStudy.trim().replace(/\s+/g, ' ');
+      if (caseStudy.length > MAX_CASE_STUDY_CHARS || (caseStudy && !CASE_STUDY_RE.test(caseStudy))) {
+        throw new HttpError(400, `The case study name can be up to ${MAX_CASE_STUDY_CHARS} characters: letters, numbers and simple punctuation`);
+      }
+      if (detectInjection(caseStudy).detected) {
+        throw new HttpError(400, 'That case study name reads like instructions to the marker. Type the name only.');
+      }
+    }
+    let notes = '';
+    if (body.notes !== undefined && body.notes !== null) {
+      if (typeof body.notes !== 'string') throw new HttpError(400, 'notes must be text');
+      if (body.notes.length > MAX_NOTES_CHARS) throw new HttpError(400, `Your notes can be at most ${MAX_NOTES_CHARS} characters`);
+      notes = body.notes.trim();
+      if (detectInjection(notes).detected) {
+        throw new HttpError(400, 'Your notes contain text that reads like instructions to the marker. Remove it and paste the facts only.');
+      }
+    }
+
+    return {
+      questionText: body.question.trim(), companyId, companyValues, jobDescription, audio, mimeType, limitSec, attempt,
+      technical: body.technical === true, caseStudy, notes,
+    };
   }
 
-  function resolveQuestion(text) {
+  function resolveQuestion(text, technical) {
     let list = [];
     try {
       list = getQuestions();
@@ -503,7 +536,7 @@ function createServer(deps = {}) {
     if (detectInjection(text).detected) {
       throw new HttpError(400, 'That question reads like instructions to the scorer. Type the interview question only.');
     }
-    return { id: 'custom', text: text.replace(/\s+/g, ' '), skill: '', kind: 'behavioural' };
+    return { id: 'custom', text: text.replace(/\s+/g, ' '), skill: '', kind: technical ? 'technical' : 'behavioural' };
   }
 
   function resolveCompany(companyId) {
@@ -576,7 +609,7 @@ function createServer(deps = {}) {
       throw new HttpError(400, 'Request body is not valid JSON');
     }
     const input = validateScoreInput(body);
-    const question = resolveQuestion(input.questionText);
+    const question = resolveQuestion(input.questionText, input.technical);
     // Typed values carry no firm name: the prompt and the page only ever call them "values you typed".
     const company = input.companyValues
       ? { id: 'custom', name: '', values: input.companyValues, custom: true }
@@ -635,6 +668,8 @@ function createServer(deps = {}) {
           question,
           company,
           jobDescription: input.jobDescription,
+          caseStudy: input.caseStudy,
+          notes: input.notes,
           transcript,
           limitSec: input.limitSec,
         },

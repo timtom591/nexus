@@ -116,6 +116,12 @@ async function callAnthropic({ system, user }) {
 
 async function callLLM(prompt) {
   if (process.env.ANTHROPIC_API_KEY) return callAnthropic(prompt);
+  // Demo mode: a technical question gets a technical-shaped sample reply.
+  const technical = require('../scoring/technical');
+  if (prompt && typeof prompt.system === 'string' && prompt.system.startsWith(technical.TECHNICAL_MARKER)) {
+    const hasNotes = typeof prompt.user === 'string' && prompt.user.includes(technical.NOTES_START);
+    return JSON.stringify(technical.mockTechnicalResponse(hasNotes));
+  }
   return JSON.stringify(mockResponse());
 }
 

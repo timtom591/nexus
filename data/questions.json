@@ -39,5 +39,14 @@
   { "id": "q-tech-build", "text": "Tell me about something you built or made that you are proud of. What was hard about it?", "skill": "initiative and technical problem solving", "kind": "behavioural", "track": "technology" },
   { "id": "q-tech-debug", "text": "Describe a time you were stuck on a problem for a long time. How did you get unstuck?", "skill": "persistence and debugging approach", "kind": "behavioural", "track": "technology" },
   { "id": "q-tech-why", "text": "Why do you want to work in technology, and which part of it interests you most?", "skill": "motivation and curiosity", "kind": "motivation", "track": "technology" },
-  { "id": "q-tech-tradeoff", "text": "Your team wants to release on time, but you have found a problem that only affects a few users. What do you recommend?", "skill": "judgement and trade-offs", "kind": "situational", "track": "technology" }
+  { "id": "q-tech-tradeoff", "text": "Your team wants to release on time, but you have found a problem that only affects a few users. What do you recommend?", "skill": "judgement and trade-offs", "kind": "situational", "track": "technology" },
+
+  { "id": "q-x-case-general", "text": "Using a case study you have studied, explain why one organisation's strategy succeeded or failed.", "skill": "applying a case study", "kind": "technical", "track": "general" },
+  { "id": "q-x-concept-general", "text": "Choose a concept from your course and explain it using a real example you have studied.", "skill": "explaining a concept with evidence", "kind": "technical", "track": "general" },
+  { "id": "q-x-fin-valuation", "text": "Explain how you would value a company, and what the main weaknesses of your method are.", "skill": "valuation knowledge and judgement", "kind": "technical", "track": "finance" },
+  { "id": "q-x-fin-case", "text": "Using a company or transaction you have studied, explain what drove its financial performance.", "skill": "financial analysis of a case", "kind": "technical", "track": "finance" },
+  { "id": "q-x-con-case", "text": "Using a case you have studied, explain why a business lost customers and what you would have recommended.", "skill": "diagnosis and recommendation", "kind": "technical", "track": "consulting" },
+  { "id": "q-x-law-case", "text": "Explain a legal case you have studied: the facts, the decision and why it matters.", "skill": "legal knowledge and reasoning", "kind": "technical", "track": "law" },
+  { "id": "q-x-aud-case", "text": "Using an accounting failure you have studied, explain what went wrong and which controls should have caught it.", "skill": "audit knowledge applied to a case", "kind": "technical", "track": "audit" },
+  { "id": "q-x-tech-system", "text": "Explain how a system or technology you have studied works, and one trade-off in its design.", "skill": "technical explanation and trade-offs", "kind": "technical", "track": "technology" }
 ]

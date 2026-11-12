@@ -80,6 +80,25 @@
                 <p id="own-question-hint" class="hint">Type the question you expect or were asked, up to 300 characters. Do not type a question an employer told you to keep private.</p>
               </div>
 
+              <div class="field" id="own-technical-field" hidden>
+                <label class="check">
+                  <input type="checkbox" id="own-technical">
+                  <span>This is a technical or case-study question (marked on knowledge, use of the case and analysis, not as an interview story)</span>
+                </label>
+              </div>
+
+              <div id="technical-fields" hidden>
+                <div class="field">
+                  <label for="case-study">Case study or topic you studied (optional)</label>
+                  <input type="text" id="case-study" maxlength="80" autocomplete="off">
+                </div>
+                <div class="field">
+                  <label for="case-notes">Your notes on it (optional)</label>
+                  <textarea id="case-notes" rows="5" maxlength="4000" aria-describedby="case-notes-hint" placeholder="Paste the key facts, figures and dates from your own notes."></textarea>
+                  <p id="case-notes-hint" class="hint">The AI cannot see your case study. If you paste your notes, your answer is checked for accuracy against them. If you leave this empty, it is compared with the AI's general knowledge, which can be wrong, so doubtful points are only marked "check this". Do not paste confidential or copyrighted material. Company values and the job description are not used for technical questions.</p>
+                </div>
+              </div>
+
               <div class="field">
                 <label for="company">Company values (optional)</label>
                 <div class="select">

@@ -138,7 +138,12 @@ function partsOf(report, fluencyMeasured, kind) {
       tip: str(s.tip),
     });
   };
-  if (isStory(kind)) withSubs('star', 'STAR structure', 30, STAR_SUBS);
+  if (report.mode === 'technical') {
+    // v7.0: a technical or case-study answer has its own three parts (server/scoring/technical.js).
+    withSubs('knowledge', 'Knowledge and accuracy', 30, [['accuracy', 'Accuracy'], ['terms', 'Correct use of terms']]);
+    withSubs('application', 'Application to the case', 25, [['specific', 'Specific detail'], ['linked', 'Detail used, not just named']]);
+    withSubs('analysis', 'Analysis and judgement', 30, [['reasoning', 'Reasoning'], ['judgement', 'Judgement'], ['direct', 'Answers what was asked']]);
+  } else if (isStory(kind)) withSubs('star', 'STAR structure', 30, STAR_SUBS);
   else {
     withSubs('star', 'Structure', 30, STRUCTURE_SUBS);
     if (out.length) out[out.length - 1].note = STRUCTURE_NOTE;
@@ -244,6 +249,29 @@ function toMarkdown(report, opts) {
       if (part.quote) lines.push(`> "${part.quote}"`, '');
       if (part.tip) lines.push(`Tip: ${part.tip}`, '');
     }
+  }
+
+  if (report.mode === 'technical') {
+    const VERDICT_TEXT = {
+      matches: 'Matches your notes',
+      differs: 'Differs from your notes',
+      not_in_notes: 'Not in your notes',
+      looks_right: 'Looks right',
+      check: 'Check this',
+    };
+    lines.push('## Accuracy check', '');
+    lines.push(report.accuracyBasis === 'notes'
+      ? '*Compared with the notes you pasted, and with nothing else.*'
+      : '*Compared with the AI\'s general knowledge, which can be wrong or out of date. "Check this" means look it up; it does not mean you were wrong.*', '');
+    const claims = Array.isArray(report.claims) ? report.claims : [];
+    for (const c of claims) {
+      const label = isObj(c) ? VERDICT_TEXT[c.verdict] : '';
+      const quote = isObj(c) ? str(c.quote) : '';
+      if (!label || !quote) continue;
+      lines.push(`- **${label}:** "${quote}"${str(c.note) ? ' ' + str(c.note) : ''}`);
+    }
+    if (!claims.length) lines.push('No specific, checkable statement was found in your answer.');
+    lines.push('');
   }
 
   const notes = notesOf(report);

@@ -491,7 +491,7 @@
       if (!groups[kind]) { groups[kind] = []; order.push(kind); }
       groups[kind].push(q);
     });
-    var kindLabels = { behavioural: 'Behavioural', motivation: 'Motivation', situational: 'Situational', other: 'Other' };
+    var kindLabels = { behavioural: 'Behavioural', motivation: 'Motivation', situational: 'Situational', technical: 'Technical and case study', other: 'Other' };
     order.forEach(function (kind) {
       var og = document.createElement('optgroup');
       og.label = kindLabels[kind] || kind;
@@ -517,8 +517,20 @@
 
   // Shows the text boxes only when "type my own" is picked in the matching dropdown.
   function syncOwnFields() {
-    $('own-question-field').hidden = $('question').value !== OWN;
+    var own = $('question').value === OWN;
+    $('own-question-field').hidden = !own;
     $('own-values-field').hidden = $('company').value !== OWN;
+    // Technical answers (v7.0): the case study name and notes boxes show for a technical question.
+    $('own-technical-field').hidden = !own;
+    $('technical-fields').hidden = !isTechnicalPick();
+  }
+
+  // True when the chosen question is a technical or case-study one: a bank question of that kind,
+  // or a typed question the person has ticked as technical.
+  function isTechnicalPick() {
+    if ($('question').value === OWN) return $('own-technical').checked;
+    var q = questionById($('question').value);
+    return !!(q && q.kind === 'technical');
   }
 
   // "Integrity, Client focus" -> ['Integrity', 'Client focus']. Returns { values } or { error }.
@@ -593,6 +605,18 @@
       companyValues = parsed.values;
       companyId = '';
     }
+    var technical = isTechnicalPick();
+    var caseStudy = '';
+    var notes = '';
+    if (technical) {
+      caseStudy = $('case-study').value.trim().replace(/\s+/g, ' ');
+      if (caseStudy.length > 80) { setupFail('The case study name can be at most 80 characters.'); return null; }
+      if (caseStudy && !/^[A-Za-z0-9À-ɏ][A-Za-z0-9À-ɏ .,&'()\/:’-]*$/.test(caseStudy)) {
+        setupFail('The case study name can only contain letters, numbers and simple punctuation.'); return null;
+      }
+      notes = $('case-notes').value.trim();
+      if (notes.length > 4000) { setupFail('Your notes can be at most 4000 characters. Paste the key facts only.'); return null; }
+    }
     $('setup-error').hidden = true;
     return {
       question: q.text,
@@ -600,7 +624,10 @@
       ownQuestion: ownQuestion,
       companyId: companyId,
       companyValues: companyValues,
-      jobDescription: $('jd').value.trim()
+      jobDescription: $('jd').value.trim(),
+      technical: technical,
+      caseStudy: caseStudy,
+      notes: notes
     };
   }
 
@@ -655,10 +682,13 @@
     if (blocked) return;
     var sel = readSetup();
     if (!sel) return;
+    if (sel.technical) { setupFail('A mock interview uses interview questions. Choose a question that is not technical to start one.'); return; }
     var M = window.NexusMockSet;
+    // Technical questions are marked on their own scheme, so they stay out of a mock interview.
+    var offer = questionsOnOffer().filter(function (q) { return q.kind !== 'technical'; });
     var picked = sel.ownQuestion
-      ? [{ id: sel.questionId, text: sel.question, own: true }].concat(M.pickQuestions(questionsOnOffer(), null).slice(0, M.SET_SIZE - 1))
-      : M.pickQuestions(questionsOnOffer(), sel.questionId);
+      ? [{ id: sel.questionId, text: sel.question, own: true }].concat(M.pickQuestions(offer, null).slice(0, M.SET_SIZE - 1))
+      : M.pickQuestions(offer, sel.questionId);
     if (picked.length < M.SET_SIZE) { setupFail('There are not enough questions for a mock interview. Choose another type of role.'); return; }
     mock = {
       index: 0,
@@ -1052,6 +1082,11 @@
         companyId: selection.companyId || undefined,
         companyValues: selection.companyValues || undefined,
         jobDescription: selection.jobDescription || undefined,
+        // Technical answers: the flag is only needed for a typed question (a bank question's kind
+        // is known to the server). The case study name and notes are optional.
+        technical: (selection.technical && selection.ownQuestion) ? true : undefined,
+        caseStudy: (selection.technical && selection.caseStudy) || undefined,
+        notes: (selection.technical && selection.notes) || undefined,
         audioBase64: b64,
         mimeType: baseType,
         limitSec: limitSec,
@@ -1312,6 +1347,8 @@
 
   // Compares with the previous attempt on the same question (if any), then remembers this one.
   function takeComparison(report) {
+    // A technical answer has different parts, so there is nothing like-for-like to compare.
+    if (report && report.mode === 'technical') { lastAttempt = null; return null; }
     var cmp = null;
     var qid = selection ? String(selection.questionId) : '';
     if (lastAttempt && window.NexusCompare) {
@@ -1510,7 +1547,7 @@
 
     // v4.1: delivery facts. Exact counts computed by the server from the transcript; not marks.
     var dv = report.delivery;
-    if (dv && typeof dv.iCount === 'number' && typeof dv.weCount === 'number') {
+    if (dv && typeof dv.iCount === 'number' && typeof dv.weCount === 'number' && report.mode !== 'technical') {
       var dList = el('ul', { className: 'facts' });
       dList.appendChild(el('li', { text: 'You said "I" ' + dv.iCount + (dv.iCount === 1 ? ' time' : ' times') + ' and "we" ' + dv.weCount + (dv.weCount === 1 ? ' time.' : ' times.') }));
       if (dv.weCount > dv.iCount) {
@@ -1561,6 +1598,59 @@
     }
 
     var p = report.parts || {};
+    if (report.mode === 'technical') {
+      // v7.0: a technical or case-study answer. First what was checked for accuracy and against
+      // what, then the three marked parts. The basis line is always shown, with or without claims.
+      var withNotes = report.accuracyBasis === 'notes';
+      var VERDICT_TEXT = {
+        matches: 'Matches your notes',
+        differs: 'Differs from your notes',
+        not_in_notes: 'Not in your notes',
+        looks_right: 'Looks right',
+        check: 'Check this'
+      };
+      var accCard = el('section', { className: 'card', attrs: { id: 'accuracy-card' + idSuffix } }, [
+        el('h2', { text: 'Accuracy check' }),
+        el('p', { className: 'hint', text: withNotes
+          ? 'These statements from your answer were compared with the notes you pasted, and with nothing else. If your notes are wrong, this cannot tell.'
+          : 'You gave no notes, so these statements were compared with the AI\'s general knowledge. It cannot see your case study and it can be wrong or out of date. "Check this" means look it up; it does not mean you were wrong.' })
+      ]);
+      var claims = Array.isArray(report.claims) ? report.claims : [];
+      if (claims.length) {
+        var cl = el('ul', { className: 'report-list' });
+        claims.forEach(function (c) {
+          var label = VERDICT_TEXT[c.verdict];
+          if (!label || typeof c.quote !== 'string') return;
+          cl.appendChild(el('li', null, [
+            el('strong', { text: label + ': ' }),
+            document.createTextNode('"' + c.quote + '"' + (c.note ? ' ' + c.note : ''))
+          ]));
+        });
+        accCard.appendChild(cl);
+      } else {
+        accCard.appendChild(el('p', { text: 'No specific, checkable statement was found in your answer. Add a figure, a date or a name from your case.' }));
+      }
+      body.appendChild(accCard);
+      if (p.knowledge) {
+        body.appendChild(partCard('Knowledge and accuracy', p.knowledge.score, p.knowledge.max || 30, [
+          ['Accuracy', p.knowledge.accuracy],
+          ['Correct use of terms', p.knowledge.terms]
+        ]));
+      }
+      if (p.application) {
+        body.appendChild(partCard('Application to the case', p.application.score, p.application.max || 25, [
+          ['Specific detail', p.application.specific],
+          ['Detail used, not just named', p.application.linked]
+        ]));
+      }
+      if (p.analysis) {
+        body.appendChild(partCard('Analysis and judgement', p.analysis.score, p.analysis.max || 30, [
+          ['Reasoning', p.analysis.reasoning],
+          ['Judgement', p.analysis.judgement],
+          ['Answers what was asked', p.analysis.direct]
+        ]));
+      }
+    }
     if (p.star) {
       // v5.3: a motivation or situational question is not a past-experience story, so the labels
       // name what the marking looked for in that case. Same marks, same order; only the words differ.
@@ -1654,6 +1744,7 @@
     $('setup-form').addEventListener('submit', onSetupSubmit);
     $('track').addEventListener('change', fillQuestions);
     $('question').addEventListener('change', syncOwnFields);
+    $('own-technical').addEventListener('change', syncOwnFields);
     $('company').addEventListener('change', syncOwnFields);
     $('btn-reload').addEventListener('click', loadConfig);
     $('btn-sample').addEventListener('click', showSample);

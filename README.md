@@ -17,6 +17,7 @@ A practice tool for one-way video interviews, the kind firms use to screen sprin
 - Answer and prep times you can set to match your interview.
 - A player to listen back to your own answer.
 - A mock interview: three questions back to back, then a summary (needs a pass).
+- Technical and case-study questions with their own marking and an accuracy check.
 
 ## Plan (shareable)
 
@@ -34,6 +35,7 @@ What Claude is doing in the current build session, newest first. Each version al
 
 - **Done, v5.2: listen back to your answer.** Your report has an audio player for the recording you just made. It stays in your tab only and is deleted when you start another answer. **Please check it once in a browser**: record an answer in demo mode and press play. I could not, because the machine was short of memory.
 - **Done, v5.3: honest labels for motivation and situational questions.** A "why this role?" answer is no longer shown under "STAR structure". The card says "Structure" and names what was marked. The scoring itself is unchanged, and a test now fails if the scoring prompt changes before a real-key check.
+- **Done, v7.0: technical and case-study answers.** A new group of technical questions is marked on knowledge and accuracy, use of the case, and analysis, based on how exam boards mark case-study answers. You can paste your notes so accuracy is checked against them; without notes the report only says "check this", never "wrong". See `docs/technical-marking.md`. Checked in headless Chrome in demo mode. **Real marking of technical answers is untested until you run a real key.**
 - **Done, v6.0: mock interview.** Three questions back to back with no feedback in between, then a summary and a report for each answer, with one download for all three. It needs a pass (or demo mode), because it uses three answers. Checked in headless Chrome in demo mode, along with v5.1 to v5.3, which had shipped unchecked. **Do not offer it to paying users until you have run one real three-answer set with real keys.**
 - **Done, v5.1: match your interview's timings.** Pick 1 minute, 1 minute 30 seconds or 2 minutes to answer, and 30 seconds or 1 minute to prepare. Not checked in a browser: the machine was short of memory.
 

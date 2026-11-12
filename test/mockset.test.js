@@ -32,7 +32,7 @@ function report(scores, fixes) {
 }
 
 test('picks three questions: the chosen one first, then different kinds', () => {
-  const general = BANK.filter((q) => q.track === 'general');
+  const general = BANK.filter((q) => q.track === 'general' && q.kind !== 'technical');
   for (let seed = 0; seed < 20; seed++) {
     let n = seed;
     const rand = () => { n = (n * 9301 + 49297) % 233280; return n / 233280; };
@@ -45,7 +45,7 @@ test('picks three questions: the chosen one first, then different kinds', () => 
 });
 
 test('picking copes with an unknown first question, a short list and a bad random source', () => {
-  const general = BANK.filter((q) => q.track === 'general');
+  const general = BANK.filter((q) => q.track === 'general' && q.kind !== 'technical');
   assert.equal(M.pickQuestions(general, 'nope').length, 3);
   assert.equal(M.pickQuestions(general.slice(0, 2), general[0].id).length, 2);
   assert.deepEqual(M.pickQuestions([], 'x'), []);
