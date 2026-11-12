@@ -64,6 +64,7 @@ const USER_FACING = [
   ...fs.readdirSync(path.join(ROOT, 'public')).filter((f) => f.endsWith('.html')).map((f) => 'public/' + f),
   'public/app.js',
   'public/mockset.js',
+  'public/arrive.js',
   'server/report-markdown.js',
   'server/sample-report.js',
   'docs/pilot-guide.md',

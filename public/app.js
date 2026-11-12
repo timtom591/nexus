@@ -288,6 +288,38 @@
 
   function updatePassButtons() {
     $('btn-pass-remove').hidden = !passCode;
+    // v7.2: a pass link the holder can bookmark or email to themselves, so the pass survives the
+    // browser forgetting it. Built in the page; the code never goes anywhere new.
+    var link = currentPassLink();
+    $('pass-keep').hidden = !link;
+    $('pass-keep-status').textContent = '';
+    $('pass-mailto').href = link ? window.NexusArrive.passMailto(link) : '#';
+  }
+
+  function currentPassLink() {
+    if (!passCode || !window.NexusArrive) return '';
+    return window.NexusArrive.passLink(window.location.origin, passCode);
+  }
+
+  // A pass code that arrived in the link (after the # sign). It is read once and then taken out
+  // of the address bar, so it is not left in a screenshot or a shared screen.
+  function takePassFromLink() {
+    if (!window.NexusArrive) return '';
+    var code = window.NexusArrive.passFromHash(window.location.hash);
+    if (code && window.history && typeof window.history.replaceState === 'function') {
+      try { window.history.replaceState(null, '', window.location.pathname + window.location.search); } catch (e) { /* ignore */ }
+    }
+    return code;
+  }
+
+  // v7.2: say so when the page is inside a chat or social app's built-in browser, where the
+  // microphone is often blocked. Advice only: Start still works if the app allows recording.
+  function buildInAppNotice() {
+    if (!window.NexusArrive) return;
+    var ua = navigator.userAgent || '';
+    var app = window.NexusArrive.inAppBrowser(ua);
+    $('inapp-text').textContent = window.NexusArrive.openInBrowserAdvice(app, ua);
+    $('inapp-notice').hidden = !app;
   }
 
   function setActivePass(code, body) {
@@ -403,7 +435,7 @@
     var freeLine = $('free-line');
     if (free != null && free > 0) {
       freeLine.textContent = 'Free: ' + answersText(free) + '. No sign-up and no card.' +
-        (isMock(config.mode) ? ' (Demo mode allows more than the live site will.)' : '');
+        (isMock(config.mode) ? ' (Demo mode: the live site may allow fewer.)' : '');
       freeLine.hidden = false;
     } else {
       freeLine.hidden = true;
@@ -439,7 +471,11 @@
       link.textContent = 'Get a season pass' + (label ? ' (' + label + ')' : '');
     }
 
-    if (!passCode) {
+    // A code in the link wins over a stored one: the person just opened their pass link.
+    var linked = takePassFromLink();
+    if (linked) {
+      checkPass(linked, 'manual');
+    } else if (!passCode) {
       var stored = readStoredCode();
       if (stored) {
         passCode = stored;
@@ -466,6 +502,7 @@
   function buildSetup() {
     $('mode-banner').hidden = !isMock(config.mode);
     buildPassPanel();
+    buildInAppNotice();
     buildFooter();
 
     // Type of role: only shown when the bank has questions outside the general track.
@@ -1789,6 +1826,22 @@
 
     $('btn-error-back').addEventListener('click', leaveSession);
     $('btn-mock').addEventListener('click', onMockStart);
+    $('btn-copy-link').addEventListener('click', function () {
+      copyText(window.location.origin + window.location.pathname).then(function () {
+        $('inapp-status').textContent = 'Link copied. Paste it into Safari or Chrome.';
+      }).catch(function () {
+        $('inapp-status').textContent = 'Could not copy. Type this address into Safari or Chrome: ' + window.location.host;
+      });
+    });
+    $('btn-copy-pass-link').addEventListener('click', function () {
+      var link = currentPassLink();
+      if (!link) return;
+      copyText(link).then(function () {
+        $('pass-keep-status').textContent = 'Pass link copied. Save it somewhere only you can see.';
+      }).catch(function () {
+        $('pass-keep-status').textContent = 'Could not copy. Use "Email it to myself" instead.';
+      });
+    });
     // Closing the tab part-way through a mock interview loses the answers already marked.
     window.addEventListener('beforeunload', function (ev) {
       if (mock && mock.results.length) { ev.preventDefault(); ev.returnValue = ''; }

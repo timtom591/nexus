@@ -2,6 +2,30 @@
 
 Versions are named `v<major>.<minor>`. The minor number goes up for small changes, the major number for big ones such as new features. Each version has its own branch and git tag.
 
+## v7.2: arriving from a chat app, and a pass that survives an iPhone
+
+Round 8 of the council, two ideas from the contrarian that follow the route a student really takes in: a link tapped in a chat, on a phone. Both touch the same files, so they ship as one version.
+
+**Added: a notice inside chat and social app browsers**
+- A link tapped in WhatsApp, Instagram, Facebook, Messenger, TikTok, Snapchat, LinkedIn and similar opens in that app's own built-in browser, where the microphone is often blocked. There was no handling for this at all.
+- The start form now says so, names the app, and says how to open the page in Safari (on an iPhone) or Chrome, with a "Copy the link" button.
+- It is advice only. Start is never blocked, because some of these browsers do allow recording.
+- It reads only the browser's name string. Nothing is sent anywhere.
+
+**Added: a pass link**
+- A pass code was kept only in the browser's storage, which an iPhone clears after about a week away. A student who paid would come back to the free limit.
+- With a pass active, the pass panel now shows "Copy my pass link" and "Email it to myself". Opening the link on any device puts the pass back.
+- The code sits after the `#` in the link. Browsers never send that part to a server, so it is not written to any log. The page reads it once, checks it through the existing pass check, and removes it from the address bar.
+- "Email it to myself" opens the person's own mail app with no address filled in. Nothing goes through the server.
+- The panel warns that anyone with the link can use the pass. The existing per-pass daily limit and the ability to revoke a pass both still apply.
+- The same link is how the founder can send a code to a buyer: one tap, no typing.
+
+**Verified:** 9 new tests in `test/arrive.test.js`; 611 tests pass. In headless Chrome: opening a pass link activated the pass, cleared the address bar and offered both buttons; removing the pass hid them; an Instagram browser string showed the "open in Safari" notice with a working copy button and Start still enabled; an ordinary browser showed no notice.
+
+**Not verified:** a real phone. Whether each app's browser really blocks the microphone, and whether its menu says "Open in browser", varies by app and version, and nobody has tried it.
+
+**Not built, on the reviewers' advice:** a typed-answer fallback for those browsers, and short-lived trial codes in links (forwardable spend before cost per answer is known).
+
 ## v7.1: plain facts on the page
 
 Round 8 of the council, run on the founder's premise that writing code costs nothing (`docs/idea-log.md`). An advisor read the landing page as a first-time student and found it never said what was free, and made claims the code contradicted. The risk reviewer ranked fixing those first.

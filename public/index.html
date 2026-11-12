@@ -54,6 +54,14 @@
             <form id="setup-form" class="form-card" novalidate>
               <h2 class="form-title">Start a practice answer</h2>
 
+              <div id="inapp-notice" class="message info" role="status" hidden>
+                <p id="inapp-text"></p>
+                <div class="actions">
+                  <button type="button" id="btn-copy-link" class="btn">Copy the link</button>
+                </div>
+                <p id="inapp-status" class="hint" aria-live="polite"></p>
+              </div>
+
               <fieldset class="consent">
                 <legend>Before you start</legend>
                 <p>Your microphone is used to record your answer, and it is only switched on when you start recording, not during the countdown. Nothing else is recorded: no camera, no video.</p>
@@ -174,6 +182,14 @@
                 </div>
               </form>
               <p id="pass-status" class="message info" role="status" hidden></p>
+              <div id="pass-keep" class="pass-keep" hidden>
+                <p class="hint">Your browser can forget your code, and an iPhone clears it after about a week away. Keep this pass link: bookmark it, or email it to yourself. Opening it puts your pass back on any device. Keep it private, because anyone with the link can use your pass.</p>
+                <div class="actions">
+                  <button type="button" id="btn-copy-pass-link" class="btn">Copy my pass link</button>
+                  <a id="pass-mailto" class="btn" href="#">Email it to myself</a>
+                </div>
+                <p id="pass-keep-status" class="hint" role="status" aria-live="polite"></p>
+              </div>
             </section>
           </div>
         </div>
@@ -376,6 +392,7 @@
 
   <script src="compare.js"></script>
   <script src="mockset.js"></script>
+  <script src="arrive.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
