@@ -123,7 +123,9 @@ test('/api/stats does not exist without STATS_TOKEN, and needs the right bearer 
 test('the browser sends the attempt number and keeps it in a page variable only', () => {
   const app = fs.readFileSync(path.join(__dirname, '..', 'public', 'app.js'), 'utf8');
   assert.match(app, /attempt: scoredThisVisit \+ 1/);
-  assert.match(app, /if \(!isSample\) scoredThisVisit\+\+/);
+  // A single report counts in renderReport; a mock interview answer counts when it is marked.
+  assert.match(app, /if \(!isSample && !into\) scoredThisVisit\+\+/);
+  assert.equal(app.match(/scoredThisVisit\+\+/g).length, 2);
   const storageLines = app.split('\n').filter((l) => /localStorage|sessionStorage|document\.cookie/.test(l));
   assert.ok(!storageLines.some((l) => /scoredThisVisit|attempt/.test(l)));
 });

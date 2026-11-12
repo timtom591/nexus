@@ -2,6 +2,26 @@
 
 Versions are named `v<major>.<minor>`. The minor number goes up for small changes, the major number for big ones such as new features. Each version has its own branch and git tag.
 
+## v6.0: mock interview, three questions back to back
+
+Round 7, candidate 1, approved 2 to 1 in a reduced form. A big new feature, so the major number goes up. A real one-way interview is several questions in a row with no feedback between them; until now Nexus was one question, one report. This is also the first thing a pass buys besides volume: a set uses three answers, and the free limit is one a day.
+
+**Added**
+- "Start a 3-question mock interview" on the start page. It begins with the question you chose, then picks two more from the same list, of different kinds where it can (a past-experience, a motivation and a what-would-you-do question). Your company values, job description and timings apply to all three.
+- During the set the prep and recording screens say "Mock interview: question 2 of 3", and no report is shown between answers.
+- Each answer is sent for marking as soon as it is recorded, through the same path as a single answer, never more than one at a time. So nothing waits unsent in the browser, and the server needed no change.
+- At the end: a summary, then each answer's full report in a fold-out section, with what you said. One button downloads all three reports as a single file.
+- The summary says, for each answer, where most marks were lost and the first fix, and lists any part that was low in two or more answers. It never adds the answers together, averages them or compares totals.
+- It needs a pass with at least three answers left today, and says so before anything is recorded. Demo mode (no API keys) allows it too, so it can be tried.
+- If the set ends early (a daily limit, Cancel, or "Back to start" after an error), the answers already marked are shown, not thrown away. Closing the tab part-way asks first.
+- The terms now say what a pass adds.
+
+**Verified:** 9 tests of the summary in `test/mockset.test.js` and 8 of the flow in `test/mock-flow.test.js`, including three answers in a row on one pass and the fourth refused; 579 tests pass. In headless Chrome with a fake microphone, in demo mode: a full set of three with the step labels, no report in between, one request at a time, the summary and three reports, the combined download, empty browser storage; and a set stopped by a daily limit on answer 2 still showed answer 1. That check found one defect, an element id repeated across the three reports, which is fixed.
+
+**Also verified now, in the same browser check:** v5.1 (a 1-minute answer and 1-minute prep drive both countdowns), v5.2 (the recording really plays back under the changed security policy) and v5.3 (a motivation question shows "Structure" with its note). Those three shipped unchecked.
+
+**Not verified, and it matters before selling it:** a real three-answer set with real keys. With real marking each answer can take minutes, so the wait between questions, the total cost and the behaviour on a real phone are all unknown. The council's condition stands: run one real set before this is offered to anyone who has paid.
+
 ## v5.3: honest labels for motivation and situational questions
 
 Round 7, candidate 3, in the reduced form the council split on. Seventeen of the 36 bank questions are "why this role?" or "what would you do?" questions, but their report card was headed "STAR structure" with "Situation and task" and "Result", which reads as mis-marking.

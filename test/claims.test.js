@@ -63,6 +63,7 @@ function scanClaims(text, allowed = ALLOWED_PHRASES) {
 const USER_FACING = [
   ...fs.readdirSync(path.join(ROOT, 'public')).filter((f) => f.endsWith('.html')).map((f) => 'public/' + f),
   'public/app.js',
+  'public/mockset.js',
   'server/report-markdown.js',
   'server/sample-report.js',
   'docs/pilot-guide.md',

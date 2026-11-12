@@ -48,7 +48,8 @@ test('the player sits on a real report only, and hides itself if the phone canno
   assert.match(keep, /It is not stored or sent again/);
   assert.doesNotMatch(body('renderReport'), /listen-back|playback/, 'the sample report path has no player');
   // appendKeep is only called for a scored answer, never for the sample.
-  assert.equal(js.match(/appendKeep\(/g).length, 2, 'the definition and one call');
+  assert.equal(js.match(/appendKeep\(/g).length, 3, 'the definition, a single report, and a mock interview answer');
+  assert.match(js, /appendKeep\(r\.body, inner\)/, 'a mock interview answer gets the transcript only');
   assert.match(js, /appendKeep\(r\.body\)/);
 });
 

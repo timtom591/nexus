@@ -67,6 +67,9 @@
   var PASS_KEY = 'interview-practice-pass-code';
   var PASS_CODE_RE = /^[A-Za-z0-9._-]{1,400}$/;
   var passCode = null;
+  var passRemaining = null; // answers left today on the active pass, when the server has said
+  // Mock interview in progress: { index, questions: [selection...], results: [{ question, body }] } | null
+  var mock = null;
   var passSeq = 0; // bumped on every check/remove so stale responses are ignored
 
   function el(tag, opts, children) {
@@ -293,8 +296,10 @@
     $('pass-code').value = '';
     var text = 'Pass active until ' + formatPassDate(body.expires);
     var n = Number(body.remainingToday);
+    passRemaining = null;
     if (body.remainingToday != null && Number.isFinite(n)) {
       text += ', ' + n + (n === 1 ? ' answer' : ' answers') + ' left today';
+      passRemaining = n;
     }
     setPassStatus(text + '.', 'success');
     setPassInvalid(false);
@@ -305,6 +310,7 @@
   function dropPass(message, kind) {
     passSeq += 1;
     passCode = null;
+    passRemaining = null;
     storeCode(null);
     $('btn-pass-use').disabled = false;
     setPassStatus(message || '', kind || 'info');
@@ -560,39 +566,35 @@
     return '';
   }
 
-  function onSetupSubmit(ev) {
-    ev.preventDefault();
-    if (!$('consent').checked) {
-      $('setup-error').textContent = 'Please tick the consent box before you start.';
-      $('setup-error').hidden = false;
-      return;
-    }
-    var setupFail = function (msg) {
-      $('setup-error').textContent = msg;
-      $('setup-error').hidden = false;
-    };
+  function setupFail(msg) {
+    $('setup-error').textContent = msg;
+    $('setup-error').hidden = false;
+  }
+
+  // Reads and checks the setup form. Returns a selection, or null after showing what is wrong.
+  function readSetup() {
+    if (!$('consent').checked) { setupFail('Please tick the consent box before you start.'); return null; }
     var q;
     var ownQuestion = $('question').value === OWN;
     if (ownQuestion) {
       var typed = $('own-question').value.trim().replace(/\s+/g, ' ');
-      if (typed.length < 10) { setupFail('Type your question in full (at least 10 characters).'); return; }
-      if (typed.length > 300) { setupFail('Your question can be at most 300 characters.'); return; }
+      if (typed.length < 10) { setupFail('Type your question in full (at least 10 characters).'); return null; }
+      if (typed.length > 300) { setupFail('Your question can be at most 300 characters.'); return null; }
       q = { id: OWN + ':' + typed, text: typed };
     } else {
       q = questionById($('question').value);
     }
-    if (!q) { setupFail('Please choose a question.'); return; }
+    if (!q) { setupFail('Please choose a question.'); return null; }
     var companyId = $('company').value;
     var companyValues = null;
     if (companyId === OWN) {
       var parsed = parseOwnValues($('own-values').value);
-      if (parsed.error) { setupFail(parsed.error); return; }
+      if (parsed.error) { setupFail(parsed.error); return null; }
       companyValues = parsed.values;
       companyId = '';
     }
     $('setup-error').hidden = true;
-    if (lastAttempt && lastAttempt.questionId !== String(q.id)) lastAttempt = null;
-    selection = {
+    return {
       question: q.text,
       questionId: String(q.id),
       ownQuestion: ownQuestion,
@@ -600,7 +602,184 @@
       companyValues: companyValues,
       jobDescription: $('jd').value.trim()
     };
+  }
+
+  function onSetupSubmit(ev) {
+    ev.preventDefault();
+    var sel = readSetup();
+    if (!sel) return;
+    mock = null;
+    if (lastAttempt && lastAttempt.questionId !== sel.questionId) lastAttempt = null;
+    selection = sel;
     beginSession();
+  }
+
+  // ---------- mock interview (v6.0) ----------
+  // Three questions back to back, one take each, no report in between. Each answer is sent for
+  // marking as soon as it is recorded, through the same path as a single answer, strictly one at
+  // a time. The reports wait in this page until the end. Nothing is stored.
+
+  // The questions on offer for the chosen type of role (the same list the dropdown shows).
+  function questionsOnOffer() {
+    var track = $('track').value || 'general';
+    var list = config.questions.filter(function (q) { return (q.track || 'general') === track; });
+    if (track !== 'general') {
+      list = list.concat(config.questions.filter(function (q) { return (q.track || 'general') === 'general'; }));
+    }
+    return list;
+  }
+
+  // A set uses three answers, so it needs a pass with at least three left today. Demo mode
+  // (no API keys) allows it too, so it can be tried before paying.
+  function mockBlockedReason() {
+    if (!window.NexusMockSet) return 'The mock interview could not load. Reload the page and try again.';
+    var need = window.NexusMockSet.SET_SIZE;
+    if (passesOn() && passCode) {
+      if (passRemaining != null && passRemaining < need) {
+        return 'A mock interview uses ' + need + ' answers, and your pass has fewer than ' + need + ' left today. The count resets at midnight UTC.';
+      }
+      return '';
+    }
+    if (isMock(config.mode)) {
+      if (freeRemaining != null && freeRemaining < need) return 'A mock interview uses ' + need + ' answers, and there are fewer than ' + need + ' left today.';
+      return '';
+    }
+    return 'A mock interview uses ' + need + ' answers in one sitting, so it needs a season pass.' +
+      (payUrl() ? ' There is a "Get a season pass" button on this page.' : '');
+  }
+
+  function onMockStart() {
+    var blocked = mockBlockedReason();
+    $('mock-blocked').textContent = blocked;
+    $('mock-blocked').hidden = !blocked;
+    if (blocked) return;
+    var sel = readSetup();
+    if (!sel) return;
+    var M = window.NexusMockSet;
+    var picked = sel.ownQuestion
+      ? [{ id: sel.questionId, text: sel.question, own: true }].concat(M.pickQuestions(questionsOnOffer(), null).slice(0, M.SET_SIZE - 1))
+      : M.pickQuestions(questionsOnOffer(), sel.questionId);
+    if (picked.length < M.SET_SIZE) { setupFail('There are not enough questions for a mock interview. Choose another type of role.'); return; }
+    mock = {
+      index: 0,
+      results: [],
+      questions: picked.map(function (q) {
+        return {
+          question: q.text,
+          questionId: String(q.id),
+          ownQuestion: !!q.own,
+          companyId: sel.companyId,
+          companyValues: sel.companyValues,
+          jobDescription: sel.jobDescription
+        };
+      })
+    };
+    lastAttempt = null;
+    selection = mock.questions[0];
+    beginSession();
+  }
+
+  function setMockStep() {
+    var text = mock ? 'Mock interview: question ' + (mock.index + 1) + ' of ' + mock.questions.length : '';
+    ['mock-step-prep', 'mock-step-rec'].forEach(function (id) {
+      $(id).textContent = text;
+      $(id).hidden = !text;
+    });
+    $('btn-stop').textContent = mock ? (mock.index + 1 < mock.questions.length ? 'Stop and go to the next question' : 'Stop and finish') : 'Stop and score';
+  }
+
+  // One answer of the set has been marked: keep its report and move on.
+  function mockScored(body) {
+    mock.results.push({ question: selection.question, body: body });
+    mock.index += 1;
+    if (mock.index >= mock.questions.length) { mockFinish(''); return; }
+    if (freeRemaining === 0 && !(passesOn() && passCode)) { mockFinish(FREE_USED_TEXT); return; }
+    lastAttempt = null;
+    selection = mock.questions[mock.index];
+    announce('Answer saved. Next question.');
+    beginSession();
+  }
+
+  // Leaving part-way (Cancel, Back to start): show what was scored instead of throwing it away.
+  function leaveSession() {
+    if (mock && mock.results.length) mockFinish('You stopped the mock interview early, so only the answers below were marked.');
+    else { mock = null; goSetup(); }
+  }
+
+  // Ends the set and shows a summary plus every report. note says why it ended early, if it did.
+  function mockFinish(note) {
+    var set = mock;
+    mock = null;
+    if (!set || !set.results.length) {
+      if (note) showError(note, null, null); else goSetup();
+      return;
+    }
+    teardown();
+    run.pendingPayload = null;
+    var M = window.NexusMockSet;
+    var body = $('report-body');
+    body.textContent = '';
+    setReportMode(false);
+    $('btn-again').hidden = true;
+    $('btn-new').hidden = true;
+    $('btn-free-back').hidden = false;
+    $('h-report').textContent = 'Your mock interview';
+
+    var all = set.questions.map(function (q, i) {
+      var r = set.results[i];
+      return { question: q.question, report: r ? r.body.report : null };
+    });
+    var s = M.summarise(all);
+    var card = el('section', { className: 'card callout' }, [
+      el('h2', { text: 'Summary' }),
+      el('p', { className: 'hint', text: 'Each answer is marked on its own. Nothing here adds them together, and none of it says how a real interview would go.' })
+    ]);
+    if (note) card.appendChild(el('p', { className: 'message info', text: note }));
+    card.appendChild(el('p', { text: 'You answered ' + s.answered + ' of ' + s.asked + ' questions.' }));
+    var list = el('ol', { className: 'fix-list' });
+    s.perAnswer.forEach(function (a) {
+      var line;
+      if (!a.scored) line = 'Not marked.';
+      else if (a.insufficient || !a.weakest) line = 'Too short to mark.';
+      else line = 'Lost most marks on ' + a.weakest.label + ' (' + a.weakest.score + ' out of ' + a.weakest.max + ').' + (a.firstFix ? ' First fix: ' + a.firstFix : '');
+      list.appendChild(el('li', null, [el('strong', { text: a.question }), el('br'), document.createTextNode(line)]));
+    });
+    card.appendChild(list);
+    if (s.recurring.length) {
+      card.appendChild(el('h3', { text: 'Came up in more than one answer' }));
+      var rl = el('ul', { className: 'report-list' });
+      s.recurring.forEach(function (r) { rl.appendChild(el('li', { text: r.label + ' was low in ' + r.count + ' answers. Work on this first.' })); });
+      card.appendChild(rl);
+    } else if (s.answered > 1) {
+      card.appendChild(el('p', { text: 'No part was low in more than one answer.' }));
+    }
+    var joined = M.joinMarkdown(set.results.map(function (r) { return { question: r.question, markdown: r.body.markdown }; }));
+    if (joined) {
+      var status = el('p', { className: 'hint', attrs: { role: 'status', 'aria-live': 'polite' } });
+      var dl = el('button', { className: 'btn', text: 'Download all the reports', attrs: { type: 'button', id: 'btn-download-set' } });
+      dl.addEventListener('click', function () {
+        try { downloadText(joined, 'mock-interview-practice.md'); status.textContent = 'Downloaded as one text file, saved to your device only.'; }
+        catch (e) { status.textContent = 'Could not download. Open each answer below and copy what you need.'; }
+      });
+      card.appendChild(el('p', { className: 'hint', text: 'We do not store your reports. When you leave this page they are gone.' }));
+      card.appendChild(el('div', { className: 'actions' }, [dl]));
+      card.appendChild(status);
+    }
+    body.appendChild(card);
+
+    set.results.forEach(function (r, i) {
+      var inner = el('div', { className: 'mock-answer' });
+      var block = el('details', { className: 'card', attrs: { id: 'mock-answer-' + (i + 1) } }, [
+        el('summary', null, [el('strong', { text: 'Answer ' + (i + 1) + ': ' + r.question })]),
+        inner
+      ]);
+      if (i === 0) block.setAttribute('open', '');
+      renderReport(r.body.report, { into: inner, kind: r.body.questionKind, n: i + 1 });
+      appendKeep(r.body, inner);
+      body.appendChild(block);
+    });
+    show('report');
+    announce('Mock interview finished. ' + s.answered + ' of ' + s.asked + ' answers marked. The summary and each report are below.');
   }
 
   // Starts the prep countdown. The microphone is NOT requested here: it is only
@@ -658,6 +837,7 @@
     $('btn-skip-prep').textContent = 'I am ready, start now';
     $('prep-label').textContent = 'Time to prepare';
     $('prep-question').textContent = selection.question;
+    setMockStep();
     $('prep-timer').textContent = fmt(prepSec);
     show('prep');
     announce('Question: ' + selection.question + '. You have ' + prepSec + ' seconds to prepare. Then tap Start recording.');
@@ -794,6 +974,7 @@
     };
 
     $('rec-question').textContent = selection.question;
+    setMockStep();
     $('rec-timer').textContent = fmt(limitSec);
     $('rec-progress').value = 0;
     show('recording');
@@ -919,6 +1100,13 @@
         run.pendingPayload = null; // audio no longer needed in memory
         // Pass holders get their count from the pass check instead, so ignore the free header then.
         freeRemaining = sentCode ? null : parseFreeRemaining(r.freeRemaining);
+        if (mock) {
+          // Mock interview: no report now. Keep it for the end and go to the next question.
+          scoredThisVisit++;
+          if (sentCode && sentCode === passCode) checkPass(sentCode, 'refresh');
+          mockScored(r.body);
+          return;
+        }
         renderReport(r.body.report, { kind: r.body.questionKind });
         appendKeep(r.body);
         if (sentCode && sentCode === passCode) checkPass(sentCode, 'refresh'); // update "answers left today"
@@ -951,7 +1139,8 @@
         } else {
           limitMsg = 'You have used all your free practice runs for today. Please come back tomorrow.' + pointer;
         }
-        showError(limitMsg, null, null);
+        // In a mock interview, a daily limit ends the set but keeps the answers already marked.
+        if (mock) mockFinish(limitMsg); else showError(limitMsg, null, null);
       } else if (r.status === 413) {
         run.pendingPayload = null;
         showError('That recording was too large to send. Please try a shorter answer.', 'Record again', beginSession);
@@ -1182,8 +1371,10 @@
     setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
   }
 
-  function appendKeep(data) {
-    var body = $('report-body');
+  // into (mock interview): only "What you said" is added, inside that answer's box. The player
+  // and the Copy and Download buttons belong to a single report; a set has one download of its own.
+  function appendKeep(data, into) {
+    var body = into || $('report-body');
     var said = data && data.transcript && typeof data.transcript.text === 'string' ? data.transcript.text.trim() : '';
     if (said) {
       var ans = el('section', { className: 'card sample-answer' }, [el('h2', { text: 'What you said' })]);
@@ -1191,6 +1382,7 @@
       ans.appendChild(el('p', { text: said }));
       body.appendChild(ans);
     }
+    if (into) return;
     if (playback.blob && typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function') {
       try {
         if (!playback.url) playback.url = URL.createObjectURL(playback.blob);
@@ -1259,11 +1451,17 @@
 
   function renderReport(report, opts) {
     var isSample = !!(opts && opts.sample);
-    var body = $('report-body');
-    body.textContent = '';
-    setReportMode(isSample);
-    var cmp = isSample ? null : takeComparison(report);
-    if (!isSample) scoredThisVisit++;
+    // opts.into (mock interview): draw this report inside the given box, as one of several on the
+    // page. The page-level work (clearing, buttons, comparison, counting, announcing) is skipped.
+    var into = (opts && opts.into) || null;
+    var idSuffix = into ? '-' + (opts.n || 0) : '';
+    var body = into || $('report-body');
+    if (!into) {
+      body.textContent = '';
+      setReportMode(isSample);
+    }
+    var cmp = (isSample || into) ? null : takeComparison(report);
+    if (!isSample && !into) scoredThisVisit++;
 
     if (isSample && opts.transcript && typeof opts.transcript.text === 'string' && opts.transcript.text) {
       var ans = el('section', { className: 'card sample-answer' }, [el('h2', { text: 'The sample answer' })]);
@@ -1275,13 +1473,14 @@
       var msg = (Array.isArray(report.notes) && report.notes[0]) || 'Not enough to score. Try again with a longer answer.';
       body.appendChild(el('div', { className: 'message info', text: msg }));
       body.appendChild(el('p', { text: 'Aim for at least a few sentences, and speak for most of the time you have.' }));
+      if (into) return;
       show('report');
       announce('Not enough to score. ' + msg + freeUsedSuffix(isSample));
       return;
     }
 
     var total = Math.max(0, Math.min(100, Math.round(Number(report.total) || 0)));
-    var meter = el('progress', { className: 'meter', attrs: { max: '100', value: String(total), id: 'total-meter', 'aria-labelledby': 'total-label' } });
+    var meter = el('progress', { className: 'meter', attrs: { max: '100', value: String(total), id: 'total-meter' + idSuffix, 'aria-labelledby': 'total-label' + idSuffix } });
     meter.setAttribute('aria-valuetext', total + ' out of 100');
     var totalCard = el('section', { className: 'card total-card' }, [
       el('h2', { className: 'sr-only', text: 'Practice score' }),
@@ -1289,7 +1488,7 @@
         el('span', { className: 'total-num', text: total }),
         el('span', { className: 'total-of', text: 'out of 100' })
       ]),
-      el('p', { className: 'meter-label', text: 'Practice score, not a prediction', attrs: { id: 'total-label' } }),
+      el('p', { className: 'meter-label', text: 'Practice score, not a prediction', attrs: { id: 'total-label' + idSuffix } }),
       meter,
       el('p', { className: 'meter-scale', attrs: { 'aria-hidden': 'true' } }, [
         el('span', { text: '0' }), el('span', { text: '50' }), el('span', { text: '100' })
@@ -1323,7 +1522,7 @@
       } else {
         dList.appendChild(el('li', { text: 'No hedging phrases from our list.' }));
       }
-      body.appendChild(el('section', { className: 'card', attrs: { id: 'delivery-card' } }, [
+      body.appendChild(el('section', { className: 'card', attrs: { id: 'delivery-card' + idSuffix } }, [
         el('h2', { text: 'Delivery facts' }),
         el('p', { className: 'hint', text: 'Counted exactly from your transcript by fixed rules. These are facts, not marks: they do not change your score.' }),
         dList
@@ -1345,7 +1544,7 @@
         el('p', { className: 'question', text: report.nextQuestion }),
         el('p', { className: 'hint', text: 'Picked by the AI to work on your weakest part. It is for practice only: no employer has said they will ask it.' })
       ]);
-      if (!isSample && selection && freeRemaining !== 0) {
+      if (!isSample && selection && freeRemaining !== 0 && !into) {
         var practiseBtn = el('button', { className: 'btn', text: 'Practise this question', attrs: { type: 'button', id: 'btn-practise-next' } });
         practiseBtn.addEventListener('click', function () { practiseNext(report.nextQuestion); });
         nextCard.appendChild(el('div', { className: 'actions' }, [practiseBtn]));
@@ -1395,6 +1594,7 @@
     if (p.values) body.appendChild(partCard('Values fit', p.values.score, p.values.max || 15, [['Evidence of values', p.values]]));
     if (p.role) body.appendChild(partCard('Role fit', p.role.score, p.role.max || 15, [['Evidence for the role', p.role]]));
 
+    if (into) return;
     show('report');
     announce((isSample ? 'Sample report, not your answer. ' : 'Report ready. ') + 'Practice score ' + total + ' out of 100.' + (cmpCard ? ' A comparison with your last attempt is included.' : '') + freeUsedSuffix(isSample));
   }
@@ -1433,6 +1633,7 @@
 
   // ---------- wiring ----------
   function goSetup() {
+    mock = null;
     lastAttempt = null; // back to the start: forget the previous attempt
     teardown();
     $('free-used').hidden = true;
@@ -1463,11 +1664,16 @@
     $('pass-code').addEventListener('input', function () { setPassInvalid(false); });
 
     $('btn-skip-prep').addEventListener('click', function () { startRecording(run.id); });
-    $('btn-cancel-prep').addEventListener('click', goSetup);
+    $('btn-cancel-prep').addEventListener('click', leaveSession);
     $('btn-stop').addEventListener('click', stopRecording);
-    $('btn-cancel-rec').addEventListener('click', goSetup);
+    $('btn-cancel-rec').addEventListener('click', leaveSession);
 
-    $('btn-error-back').addEventListener('click', goSetup);
+    $('btn-error-back').addEventListener('click', leaveSession);
+    $('btn-mock').addEventListener('click', onMockStart);
+    // Closing the tab part-way through a mock interview loses the answers already marked.
+    window.addEventListener('beforeunload', function (ev) {
+      if (mock && mock.results.length) { ev.preventDefault(); ev.returnValue = ''; }
+    });
     $('btn-again').addEventListener('click', function () {
       if (!selection) { goSetup(); return; }
       run.pendingPayload = null;

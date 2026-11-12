@@ -125,6 +125,15 @@
                 <button type="submit" id="btn-start" class="btn primary" aria-describedby="start-hint" disabled>Start</button>
               </div>
               <p id="start-hint" class="hint">Tick the box above to enable Start.</p>
+
+              <div class="field mock-entry">
+                <p class="label">Mock interview</p>
+                <p id="mock-hint" class="hint">Three questions in a row, starting with the one chosen above: one take each, with no feedback in between. At the end you get a report for each answer and a short summary. It uses 3 of today's answers, so it needs a season pass. Keep this tab open until all three are marked.</p>
+                <div class="actions">
+                  <button type="button" id="btn-mock" class="btn" aria-describedby="mock-hint">Start a 3-question mock interview</button>
+                </div>
+                <p id="mock-blocked" class="message info" role="status" hidden></p>
+              </div>
             </form>
 
             <section id="pass-panel" class="card pass-panel" aria-labelledby="h-pass" hidden>
@@ -271,6 +280,7 @@
     <section id="view-prep" class="view" aria-labelledby="h-prep" hidden>
       <h1 id="h-prep" tabindex="-1">Get ready</h1>
       <p class="label">Your question</p>
+      <p id="mock-step-prep" class="label" hidden></p>
       <p id="prep-question" class="question"></p>
       <p id="prep-label" class="timer-label">Time to prepare</p>
       <p id="prep-timer" class="timer" role="timer" aria-live="off">0:30</p>
@@ -290,6 +300,7 @@
       </div>
       <h1 id="h-recording" tabindex="-1"><span class="rec-dot" aria-hidden="true"></span>Recording</h1>
       <p class="label">Your question</p>
+      <p id="mock-step-rec" class="label" hidden></p>
       <p id="rec-question" class="question"></p>
       <p class="timer-label">Time left</p>
       <p id="rec-timer" class="timer" role="timer" aria-live="off">2:00</p>
@@ -344,6 +355,7 @@
   </footer>
 
   <script src="compare.js"></script>
+  <script src="mockset.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
