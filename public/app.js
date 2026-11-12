@@ -390,7 +390,35 @@
     announce('Pass code removed.');
   }
 
+  // v7.1: say plainly what is free and what a pass costs, before anyone clicks a payment link.
+  // The numbers come from the server's own limits, so the page cannot disagree with them.
+  function answersText(n) {
+    return n + (n === 1 ? ' answer' : ' answers') + ' a day';
+  }
+
+  function buildPlainFacts() {
+    var a = config && config.allowance;
+    var free = a && Number.isFinite(Number(a.freePerDay)) ? Number(a.freePerDay) : null;
+    var pass = a && Number.isFinite(Number(a.passPerDay)) ? Number(a.passPerDay) : null;
+    var freeLine = $('free-line');
+    if (free != null && free > 0) {
+      freeLine.textContent = 'Free: ' + answersText(free) + '. No sign-up and no card.' +
+        (isMock(config.mode) ? ' (Demo mode allows more than the live site will.)' : '');
+      freeLine.hidden = false;
+    } else {
+      freeLine.hidden = true;
+    }
+    if ($('question-count') && Array.isArray(config.questions)) $('question-count').textContent = String(config.questions.length);
+    if (!passesOn() || pass == null) return;
+    var price = typeof config.passes.priceLabel === 'string' ? config.passes.priceLabel.trim() : '';
+    $('pass-facts').textContent =
+      (free != null ? 'Free practice is ' + answersText(free) + '. ' : '') +
+      'A season pass is ' + (price ? price + ', paid once, for' : 'one payment for') + ' up to ' + answersText(pass) +
+      ' through the application season. It also unlocks the 3-question mock interview.';
+  }
+
   function buildPassPanel() {
+    buildPlainFacts();
     var on = passesOn();
     $('pass-panel').hidden = !on;
     if (!on) {

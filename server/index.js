@@ -383,6 +383,8 @@ function createServer(deps = {}) {
         priceLabel: String(process.env.PRICE_LABEL || '').trim() || DEFAULT_PRICE_LABEL,
         refundDays: REFUND_DAYS,
       },
+      // Answers a day, free and with a pass, so the page can state both before anyone clicks a payment link.
+      allowance: typeof getLimits().allowances === 'function' ? getLimits().allowances() : null,
       contactEmail: String(process.env.CONTACT_EMAIL || '').trim(),
     });
   }

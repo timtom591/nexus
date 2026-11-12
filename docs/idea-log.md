@@ -122,3 +122,29 @@ The founder asked the council where to go next. All five advisors (contrarian, f
 | Technical and case-study answers | Built at the founder's direct request (v7.0), outside a council round | The founder asked for it after the verdict above. Built with its own marking scheme drawn from exam mark schemes and examiner reports, and with accuracy checks that say what they were checked against. See `docs/technical-marking.md`. |
 
 The council's recommendation is unchanged by v7.0, and v7.0 adds one more thing that only a real-key run can validate.
+
+## Round 8 (12 Nov 2026): ideas on the premise that code costs nothing
+
+The founder asked the five-advisor council for ideas to develop, stating that the cost of writing the code is zero. So "stop building" was not an allowed answer; advisors were asked which things, if they existed, would most raise the chance a visiting student pays or returns, or shorten the path to 20 payers. Five advisors gave about two dozen ideas; three anonymous reviewers ranked them (a general reviewer, one judging as a student customer, one judging on risk). The manager decided as chairman.
+
+Two reviewers ranked the contrarian's response strongest, because it follows the route a student actually takes in: a link in a chat app, on an iPhone. The risk reviewer ranked the outsider's strongest, because it audits the honesty of claims already on the page.
+
+| Idea | From | Verdict | Reason |
+|---|---|---|---|
+| Fix claims on the page that contradict the code | Outsider | Approved (v7.1) | The risk reviewer's first pick. The page said text and scores "are kept" when nothing is stored, and 36 questions when there are 44. |
+| Plain pass card | Outsider | Approved (v7.1) | In all three reviewers' top five. The page never said what was free. Cut: a delivery time and a season end date, which the founder has not decided. |
+| Chat-app browser rescue | Contrarian | Approved (v7.2) | In all three top fives. First visitors arrive from WhatsApp or Instagram links, whose built-in browsers often block the microphone, and there was no detection. Cut for now: a typed-answer fallback. |
+| Pass that survives iOS | Contrarian | Approved (v7.3) | Two top fives. The pass code lives only in browser storage, which an iPhone can clear after about a week. A bookmarkable pass link and "email it to myself", with nothing stored on the server. |
+| One-command real-key test | Executor | Approved (v7.4) | Two top fives. Scores the test recordings, checks every quote and total, runs the spread and prints GO or NO-GO. Condition from the risk reviewer: it must still tell the founder to read the reports. |
+| A real marked excerpt on the landing page | Outsider | Approved (v7.5) | "Every mark comes with a quote" is a claim a visitor cannot picture until they see one. |
+| Automatic pass delivery after payment | Executor | Deferred | In all three top fives, but it needs the founder's Stripe key and a check that the host fits it. To be built once a Stripe account exists. |
+| Pack link carrying a question set | Expansionist, Contrarian | Deferred | Shares the question and never a score, so it avoids the reason the score card was deferred. Wait until one real student has used the product. |
+| One free retake | Contrarian | Deferred | Doubles the cost per free visitor before cost per answer has been measured. |
+| Interview-date plan, story coverage map, night-before card | First principles | Deferred | Both general reviewers called this the biggest blind spot: depth for a returning user when nobody has arrived. The plan also edges towards a readiness promise. |
+| Two-field start form | Outsider | Deferred | Sound, but it is layout work; revisit with the next visual pass. |
+| Setup and pilot scripts | Executor | Deferred | Useful glue, but the setup script handles secrets and the pilot script deletes audio; both want the founder present. |
+| Friend marking with the transcript in a link | Expansionist | Rejected | A transcript in a URL stays in chat and browser history. |
+| Guest answers, trial codes in links, workshop mode | Expansionist, Executor | Rejected for now | Forwardable links and a room of thirty are unmetered spend before cost per answer is known. |
+| Camera rehearsal | First principles | Rejected | A camera prompt undermines the audio-only promise. |
+
+Blind spots the reviewers raised: nobody knows whether the marking beats pasting an answer into a free chatbot, which is a student's real alternative to paying; and no amount of building substitutes for the real-key run and the messages. The earlier council's recommendation stands beside this list.

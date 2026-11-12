@@ -203,6 +203,8 @@ function createLimiter(options = {}) {
     checkAndCount,
     countPass,
     reset,
+    // The two user-facing daily allowances, so the page can state them plainly (v7.1).
+    allowances: () => ({ freePerDay: getLimit(), passPerDay: getPassLimit() }),
   };
 }
 

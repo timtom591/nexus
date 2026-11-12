@@ -113,7 +113,7 @@ Zero-dependency `http` server. Port from `PORT` (default 3000). Loads `.env` its
 ### Frontend (Agent D)
 
 Plain HTML, CSS and JavaScript in `public/`, no build step, no libraries.
-- Flow: consent checkbox (audio is transcribed and deleted, only the text and scores are kept) → pick a question and optionally an example company and paste a job description → prep countdown (`prepSec`) → record audio only with `MediaRecorder`, countdown timer, stop button, auto-stop at `defaultLimitSec` → `POST /api/score` → report.
+- Flow: consent checkbox (audio is transcribed and deleted; the text and scores are shown and not stored) → pick a question and optionally an example company and paste a job description → prep countdown (`prepSec`) → record audio only with `MediaRecorder`, countdown timer, stop button, auto-stop at `defaultLimitSec` → `POST /api/score` → report.
 - Report view: total as a progress meter labelled "Practice score, not a prediction", each part with its sub-scores, the quote behind each mark in a block quote, the tip, the fluency numbers, the top two fixes, and any `notes`. Handle `insufficient`, 429 and network errors with plain messages. Show the `mode` from `/api/config` as a small banner when it is `mock` ("Demo mode: sample transcript and scores").
 - Mobile-friendly, keyboard accessible, readable contrast, dark mode via `prefers-color-scheme`. Camera is never requested.
 - Copy rules: never promise a job or a pass. Say "see where you lose marks".

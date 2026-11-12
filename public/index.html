@@ -59,7 +59,7 @@
                 <p>Your microphone is used to record your answer, and it is only switched on when you start recording, not during the countdown. Nothing else is recorded: no camera, no video.</p>
                 <label class="check">
                   <input type="checkbox" id="consent">
-                  <span>I agree that my audio is transcribed and then deleted. Only the text and scores are kept.</span>
+                  <span>I agree that my audio is transcribed and then deleted. The text and scores are shown to me and are not stored.</span>
                 </label>
               </fieldset>
 
@@ -144,6 +144,7 @@
                 <button type="submit" id="btn-start" class="btn primary" aria-describedby="start-hint" disabled>Start</button>
               </div>
               <p id="start-hint" class="hint">Tick the box above to enable Start.</p>
+              <p id="free-line" class="hint" hidden></p>
 
               <div class="field mock-entry">
                 <p class="label">Mock interview</p>
@@ -157,7 +158,7 @@
 
             <section id="pass-panel" class="card pass-panel" aria-labelledby="h-pass" hidden>
               <h2 id="h-pass">Season pass</h2>
-              <p class="hint">A season pass raises the number of practice answers you can score each day.</p>
+              <p id="pass-facts" class="hint">A season pass raises the number of practice answers you can score each day.</p>
 
               <div id="pass-buy" class="pass-buy" hidden>
                 <a id="pass-buy-link" class="btn primary" href="#" target="_blank" rel="noopener noreferrer">Get a season pass</a>
@@ -192,7 +193,7 @@
             <dl class="num-grid">
               <div class="num-card"><dt>5</dt><dd><strong>parts scored</strong> Structure, answering the question, fluency, company fit and role fit.</dd></div>
               <div class="num-card"><dt>100</dt><dd><strong>points</strong> Each model-scored mark comes with a quote from your answer.</dd></div>
-              <div class="num-card"><dt>36</dt><dd><strong>practice questions</strong> Across general, finance, consulting, law, audit and technology.</dd></div>
+              <div class="num-card"><dt id="question-count">44</dt><dd><strong>practice questions</strong> Across general, finance, consulting, law, audit and technology.</dd></div>
               <div class="num-card"><dt>0</dt><dd><strong>recordings kept</strong> Your audio is transcribed and then deleted.</dd></div>
             </dl>
           </div>
@@ -206,7 +207,7 @@
         <details class="card how-scoring" id="how-scoring">
           <summary>How scoring works</summary>
           <div class="how-body">
-            <p>Your answer is marked out of 100, in five parts:</p>
+            <p>An interview answer is marked out of 100, in five parts. (Technical and case-study questions use a different split: knowledge and accuracy, use of the case, analysis, and fluency.)</p>
             <ul class="report-list">
               <li><strong>STAR structure:</strong> 30 points (situation and task, action, result, takeaway)</li>
               <li><strong>Answers the question:</strong> 25 points</li>
@@ -274,7 +275,7 @@
       <div class="wrap-wide">
         <section class="panel panel-black on-dark" aria-labelledby="h-privacy">
           <h2 id="h-privacy" class="section-title">Your recording is not kept</h2>
-          <p class="section-lede">Your audio is transcribed and then deleted. Only the text and scores are kept.</p>
+          <p class="section-lede">Your audio is transcribed and then deleted. The text and scores are shown to you in this page and are not stored, so copy or download your report if you want to keep it.</p>
           <ul class="tile-grid">
             <li class="tile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="7" width="12" height="10" rx="2"/><path d="M15 11l6-3v8l-6-3"/><path d="M3 3l18 18"/></svg><strong>No camera, no video</strong><span>Only your microphone is used.</span></li>
             <li class="tile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/></svg><strong>Microphone off until you record</strong><span>It is not switched on during the countdown.</span></li>

@@ -2,6 +2,26 @@
 
 Versions are named `v<major>.<minor>`. The minor number goes up for small changes, the major number for big ones such as new features. Each version has its own branch and git tag.
 
+## v7.1: plain facts on the page
+
+Round 8 of the council, run on the founder's premise that writing code costs nothing (`docs/idea-log.md`). An advisor read the landing page as a first-time student and found it never said what was free, and made claims the code contradicted. The risk reviewer ranked fixing those first.
+
+**Added**
+- Under the Start button: "Free: 1 answer a day. No sign-up and no card." The number comes from the server's own limit.
+- In the pass panel: "Free practice is 1 answer a day. A season pass is £15, paid once, for up to 40 answers a day through the application season. It also unlocks the 3-question mock interview." Price and numbers come from the server's settings.
+- `/api/config` gained `allowance: { freePerDay, passPerDay }` so the page cannot disagree with the limits.
+
+**Fixed**
+- "Only the text and scores are kept" appeared in the consent line and the privacy section, though the server stores nothing. Both now say the text and scores are shown to you and are not stored.
+- The page said 36 practice questions; there are 44. The number is now set from the question bank and a test keeps the two equal.
+- The page described the five-part STAR marking as the only scheme. It now says technical and case-study questions use a different split.
+
+**Left alone on purpose:** "This can take a few minutes" on the marking screen. An advisor said it sounds broken, but the real wait is unknown until a real-key run, and promising less would be a guess.
+
+**Not promised:** a delivery time for pass codes or an end date for the season. Those are the founder's to decide; a test keeps such promises out until then.
+
+**Verified:** 6 new tests in `test/plain-facts.test.js`; 602 tests pass. Not checked in a browser (wording and two filled-in lines).
+
 ## v7.0: technical and case-study answers
 
 Asked for by the founder directly, outside a council round: test technical skills, where the student talks about a case study they studied and is checked for accuracy, with the marking based on how technical answers are really marked. A new feature with its own marking scheme, so the major number goes up. The full scheme, its sources and its limits are in `docs/technical-marking.md`.
