@@ -1813,6 +1813,7 @@
     $('company').addEventListener('change', syncOwnFields);
     $('btn-reload').addEventListener('click', loadConfig);
     $('btn-sample').addEventListener('click', showSample);
+    $('btn-sample-2').addEventListener('click', showSample);
     $('btn-sample-back').addEventListener('click', goSetup);
     $('btn-free-back').addEventListener('click', goSetup);
     $('pass-form').addEventListener('submit', onPassSubmit);

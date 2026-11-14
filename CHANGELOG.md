@@ -2,6 +2,21 @@
 
 Versions are named `v<major>.<minor>`. The minor number goes up for small changes, the major number for big ones such as new features. Each version is one commit on `develop` with a git tag `vX.Y`; there are no per-version branches.
 
+## v7.4: one marked excerpt on the landing page
+
+Round 8 of the council, the outsider's idea (`docs/idea-log.md`): "every mark comes with a quote" is a claim a visitor cannot picture until they see one.
+
+**Added**
+- Under "What's in a report", a card headed "One mark from the sample report". It shows one mark (Answers the question: direct, 7 / 10), the quote it came from, and its tip, laid out exactly as in a report. A button opens the whole sample report.
+- The mark chosen is one that loses points, so the card shows what the product is for: where marks go and what to change.
+- It says in plain words that the sample answer was written for the page and is not a student's recording. The council's title for this idea was "a real marked excerpt", but the only report that exists is the hand-written sample (`server/sample-report.js`), so the page does not call it real. Swap in a real one only with a real student's permission.
+
+**How it stays true:** the card is static HTML, so it shows before any script runs. `test/mark-example.test.js` fails if its mark, quote or tip differ by a character from the sample report, or if the quote is not in the sample answer.
+
+**Verified:** 4 new tests; 629 tests pass, 1 todo. In headless Chromium in demo mode at 1280, 390 and 320 px wide, light and dark: no sideways scrolling, the button is at least 44 px tall, it opens the sample report (which contains the same quote), and "Back to start" returns to the page. Screenshots were looked at for desktop, phone and phone in dark mode.
+
+**Not verified:** a real phone or a screen reader. Whether seeing the excerpt makes anyone more likely to record an answer is unknown; there are no visitors yet.
+
 ## v7.3: one command for the first real-key test
 
 Round 8 of the council, the executor's idea, approved by two reviewers on the risk reviewer's condition that it must still tell the founder to read the reports (`docs/idea-log.md`). The first real-key run is the step everything else waits on, and it was a 45-minute checklist done by hand.

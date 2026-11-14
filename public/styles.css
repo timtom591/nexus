@@ -552,6 +552,13 @@ a.btn.inverse { color: var(--brand-deep); }
 .num-card dd strong { display: block; color: var(--on-navy); font-size: var(--fs-md); font-weight: var(--fw-heavy); }
 
 /* "How scoring works" disclosure */
+/* One marked excerpt from the sample report, shown before anyone records */
+.mark-example { max-width: var(--col); margin: 0 auto var(--sp-5); text-align: left; }
+.mark-example h3 { margin: 0; }
+.mark-example .mark-sub { border-top: 0; padding-top: 0; }
+.mark-example .mark-label { margin: 0; font-weight: var(--fw-heavy); }
+.mark-example .mark-why { margin: var(--sp-4) 0; max-width: var(--measure); }
+
 .how-scoring { max-width: var(--col); margin: 0 auto; padding: 0; border-color: var(--border-strong); }
 .how-scoring summary {
   cursor: pointer;

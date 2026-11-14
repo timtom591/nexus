@@ -33,7 +33,8 @@ What Claude is doing in the current build session, newest first. Each version al
 
 **14 Nov 2026**
 
-- **Next: v7.4 a real marked excerpt on the landing page, then v7.5 handoff notes brought up to date.**
+- **Next: v7.5 handoff notes brought up to date.**
+- **Done, v7.4: one marked excerpt on the landing page.** Under "What's in a report" there is now a card showing one mark from the sample report: the mark (7 / 10), the quote it came from and the tip, with a button to see the whole sample. It says the sample answer was written for the page and is not a student's recording. A test keeps it word for word equal to the sample report. Checked in headless Chromium at phone and desktop widths, light and dark.
 - **Done, v7.3: one command for your first real-key test.** Record the checklist's three voice notes, then run `node scripts/first-run.js strong.m4a weak.m4a ums.m4a --reports my-reports`. It checks every quote is in the transcript, the parts add up, the weak answer scores below the strong one, and the same recording does not move by more than 6 points over 5 runs, then prints GO or NO-GO. It tells you how many paid calls it will make and sends nothing until you add `--yes`. **GO only means nothing mechanical is broken: you still have to read the three reports.** See `docs/real-test-checklist.md` section 2a. Tested on fake providers only; it has never run on a real key.
 
 **11 to 12 Nov 2026**
