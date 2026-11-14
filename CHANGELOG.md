@@ -2,6 +2,18 @@
 
 Versions are named `v<major>.<minor>`. The minor number goes up for small changes, the major number for big ones such as new features. Each version is one commit on `develop` with a git tag `vX.Y`; there are no per-version branches.
 
+## v7.5: handoff notes up to date
+
+Documentation only; no code changed.
+
+- `docs/HANDOFF.md` described v2.20. It now covers everything through v7.4: where things stand, how to pick the project up, how a version is made, the things that trip up a new session (file names the test runner picks up, the privacy scan, the pinned scoring prompt), what exists and where, what only the founder can do, what to do with each possible result of the real-key test, the deferred ideas with their conditions, and a one-line log of each build session.
+- The README work log is back in newest-first order within each day. Two stale lines were removed: "Next: nothing queued" from 11 Nov, and the 10 Nov note that all tags needed publishing (tags up to v7.2 are now on GitHub).
+- The header of this file said each version has its own branch. It has not been true since v1.6; corrected in v7.3.
+
+**For the founder:** the v7.3, v7.4 and v7.5 tags could not be pushed from this session (the connection cuts tag pushes off). Publish them from your own computer when convenient. The shareable plan document linked from the README was not updated.
+
+**Verified:** 629 tests pass, 1 todo.
+
 ## v7.4: one marked excerpt on the landing page
 
 Round 8 of the council, the outsider's idea (`docs/idea-log.md`): "every mark comes with a quote" is a claim a visitor cannot picture until they see one.
