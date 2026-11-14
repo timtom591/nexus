@@ -1,6 +1,30 @@
 # Changelog
 
-Versions are named `v<major>.<minor>`. The minor number goes up for small changes, the major number for big ones such as new features. Each version has its own branch and git tag.
+Versions are named `v<major>.<minor>`. The minor number goes up for small changes, the major number for big ones such as new features. Each version is one commit on `develop` with a git tag `vX.Y`; there are no per-version branches.
+
+## v7.3: one command for the first real-key test
+
+Round 8 of the council, the executor's idea, approved by two reviewers on the risk reviewer's condition that it must still tell the founder to read the reports (`docs/idea-log.md`). The first real-key run is the step everything else waits on, and it was a 45-minute checklist done by hand.
+
+**Added**
+- `scripts/first-run.js`. Give it the checklist's three voice notes in order (strong, weak, one with "ums" and a silence). It transcribes each once, scores each once, then scores the first one 5 times, and prints **GO** or **NO-GO**.
+- NO-GO if: a quote is not in the transcript, parts do not add up to the total, a mark is outside its range, a recording could not be scored, the weak answer does not score below the strong one, the same recording moves by more than 6 points, or fluency moves at all.
+- `CHECK` lines (not failures): the model made up a quote that the app removed, strong beat weak by 6 points or fewer, recording 3 shows no fillers or no long pause, an answer was capped as off topic, or a part moved more than the retry panel calls "similar".
+- Whatever the verdict, it ends by saying it cannot judge whether the feedback is fair, and lists what is still the founder's to do: read the reports, delete them, check the billing pages, look for stray audio files.
+- `--reports <folder>` saves the three reports so they can be read. The folder must already exist. Nothing is written without it.
+- `--questions id,id,id` says which bank question each recording answers. Technical questions are refused: this test covers interview marking only.
+
+**Spending guard.** With real keys it prints the number of paid calls (3 transcriptions and 8 scoring calls by default) and sends nothing until the same command is run with `--yes`. With a key missing it refuses; `--demo` runs it on sample scores, prints no verdict and exits with code 3 so it can never be read as a GO.
+
+**Exit codes:** 0 GO, 1 NO-GO, 2 bad arguments, a refused run or a provider failure, 3 demo run.
+
+**Docs:** `docs/real-test-checklist.md` section 2a, `docs/next-7-days.md` Day 1, and the privacy allow-list in `docs/legal-notes.md` (one new entry, for `--reports`).
+
+**Why the file is not called `real-test.js`:** `node --test` treats any file ending `-test.js` as a test file and runs it.
+
+**Verified:** 14 new tests in `test/first-run.test.js`, all on fake providers: each mechanical fault is named, no finding carries answer text, nothing is sent without `--yes`, a demo run never prints GO, the stated number of calls is the number made, and reports are written only with `--reports`. Run by hand in demo mode with three dummy files. The privacy scan covers the new script. 625 tests pass, 1 todo.
+
+**Not verified:** a real key. The script has never seen a real transcript or a real model reply, so its own first real run is also its first real test. In particular, the checks for fillers and pauses in recording 3 assume the speech tool behaves as the fake one does.
 
 ## v7.2: arriving from a chat app, and a pass that survives an iPhone
 

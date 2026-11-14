@@ -23,6 +23,27 @@ Use three different questions. Say each answer out loud as you would in a real i
 
 Write down roughly how many "ums" you said, so you can compare later.
 
+## 2a. The short way: one command for the mechanical checks
+
+Save the three answers as voice notes (your phone's recorder is fine; `.m4a`, `.mp3` or `.wav`). Make a folder for the reports, then run this with the files in the same order as above: strong, weak, ums.
+
+```
+mkdir my-reports
+node scripts/first-run.js strong.m4a weak.m4a ums.m4a --questions q-leadership,q-failure,q-feedback --reports my-reports
+```
+
+Swap in the ids of the questions you answered (they are in `data/questions.json`). The first time, it only tells you how many paid calls it will make: three transcriptions and eight scoring calls. Run it again with `--yes` on the end to go ahead.
+
+It does these parts of sections 3 and 4 for you: every quote is in the transcript, the parts add up to the total, the weak answer scores below the strong one, answer 3 shows fillers and a long pause, and the 5-run spread is 6 points or less. It ends with **GO** or **NO-GO**. Lines starting `CHECK` are not failures but need your eyes.
+
+**GO does not mean ready.** The script cannot tell whether the feedback is fair or useful. You still have to:
+
+- [ ] Read the three reports in `my-reports`. Would you agree with the fixes? Would any line embarrass you?
+- [ ] Delete `my-reports` afterwards. The reports contain what you said.
+- [ ] Do the last two boxes in section 3 (no audio left behind, spend) and all of section 5.
+
+Sections 3 and 4 below are the same checks by hand, if you would rather use the website or the script says NO-GO and you want to see why. The script covers interview questions only; technical and case-study marking (`docs/technical-marking.md`) still needs a real answer run through the website.
+
 ## 3. What to check in each report
 
 - [ ] **Quotes are real.** Pick every quoted sentence in the report and find it in the transcript text. Each one should be there word for word. Note any that are not.

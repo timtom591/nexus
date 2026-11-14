@@ -8,13 +8,13 @@ The 7 Dec kill rule needs about 20 paying users or about 100 repeat users. Count
 
 1. **Decide what counts as a paying user** (5 minutes). The pilot guide asks peers for £5 after their report. The season pass is £15. Pick one rule and write it at the top of `docs/demand-ledger.md`. For example: "a £5 pilot payment counts" or "only £15 passes count". Do this before sending any DMs, because the DM text depends on it.
 2. **Create the API keys with hard spend caps** (15 minutes). Set the caps first, then create the keys, as described in `docs/real-test-checklist.md` section 1.
-3. **Run the real test with your own voice** (45 minutes). Follow `docs/real-test-checklist.md` from start to finish. The important part is step 4, which scores one recording five times:
+3. **Run the real test with your own voice** (45 minutes). Follow `docs/real-test-checklist.md` from start to finish. Section 2a is the short way: record three voice notes and run one command, which checks the quotes, the totals and the 5-run spread and prints GO or NO-GO:
 
    ```
-   node scripts/consistency.js 5 --file path/to/your-answer.m4a
+   node scripts/first-run.js strong.m4a weak.m4a ums.m4a --reports my-reports
    ```
 
-   If the total moves by more than 6 points, stop and bring the output back to a Claude session before showing anyone. If any part moves by more than 1 point, note which ones.
+   It shows the number of paid calls first and only goes ahead when you add `--yes`. If it says NO-GO, stop and bring the output back to a Claude session before showing anyone. If it says GO, you still have to read the three reports yourself: the script cannot tell whether the feedback is fair.
 4. **Check the first report would not embarrass you.** If it would, fix that before Day 2.
 
 ## Day 2 (Thu 12 Nov): send the 30 DMs (about 1 hour, free)

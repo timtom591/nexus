@@ -31,11 +31,15 @@ The link opens only for people the owner has shared the document with. For a Goo
 
 What Claude is doing in the current build session, newest first. Each version also has a full entry in `CHANGELOG.md`.
 
-**11 Nov 2026**
+**14 Nov 2026**
+
+- **Next: v7.4 a real marked excerpt on the landing page, then v7.5 handoff notes brought up to date.**
+- **Done, v7.3: one command for your first real-key test.** Record the checklist's three voice notes, then run `node scripts/first-run.js strong.m4a weak.m4a ums.m4a --reports my-reports`. It checks every quote is in the transcript, the parts add up, the weak answer scores below the strong one, and the same recording does not move by more than 6 points over 5 runs, then prints GO or NO-GO. It tells you how many paid calls it will make and sends nothing until you add `--yes`. **GO only means nothing mechanical is broken: you still have to read the three reports.** See `docs/real-test-checklist.md` section 2a. Tested on fake providers only; it has never run on a real key.
+
+**11 to 12 Nov 2026**
 
 - **Done, v5.2: listen back to your answer.** Your report has an audio player for the recording you just made. It stays in your tab only and is deleted when you start another answer. **Please check it once in a browser**: record an answer in demo mode and press play. I could not, because the machine was short of memory.
 - **Done, v5.3: honest labels for motivation and situational questions.** A "why this role?" answer is no longer shown under "STAR structure". The card says "Structure" and names what was marked. The scoring itself is unchanged, and a test now fails if the scoring prompt changes before a real-key check.
-- **Next (round 8 of the council): v7.3 a one-command real-key test, v7.4 a real marked excerpt on the landing page.**
 - **Done, v7.2: arriving from a chat app, and a pass that survives an iPhone.** A link opened inside WhatsApp or Instagram now shows how to open the page in Safari or Chrome, because those built-in browsers often block the microphone. A pass holder can copy a pass link or email it to themselves, so the pass comes back if the phone forgets it. The same link is how you send a code to a buyer. Checked in headless Chrome; not on a real phone.
 - **Done, v7.1: plain facts on the page.** The page now says what is free and what a pass costs, and three claims that contradicted the code are fixed (it said text and scores were kept, and 36 questions when there are 44).
 - **Done, v7.0: technical and case-study answers.** A new group of technical questions is marked on knowledge and accuracy, use of the case, and analysis, based on how exam boards mark case-study answers. You can paste your notes so accuracy is checked against them; without notes the report only says "check this", never "wrong". See `docs/technical-marking.md`. Checked in headless Chrome in demo mode. **Real marking of technical answers is untested until you run a real key.**

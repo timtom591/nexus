@@ -108,6 +108,12 @@ const SCRIPT_ALLOWLIST = [
     call: 'log(advice.text)',
     reason: 'consistency.js prints fixed threshold advice built from part spreads (thresholdAdvice), not answer text',
   },
+  {
+    file: 'scripts/first-run.js',
+    rule: 'fs-write',
+    call: "fs.writeFileSync(path.join(path.resolve(opts.reports), `first-run-${i + 1}-${role}.md`), text, 'utf8')",
+    reason: 'first-run.js --reports: operator explicitly asked for the reports of their own test recordings, to read before anyone else sees the product; the script tells them to delete the files afterwards',
+  },
 ];
 
 // ---------------------------------------------------------------------------------------------

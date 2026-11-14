@@ -35,6 +35,7 @@ The privacy page says the app keeps no audio, transcripts or scores. `test/priva
   - `scripts/score-file.js`: `stdout(text...)`. Prints the report you asked for.
   - `scripts/score-file.js`: the `stderr(...)` "Providers: ..." note. It names the provider modes; `isText` is only a yes/no that picks a fixed phrase.
   - `scripts/consistency.js`: `log(advice.text)`. Fixed advice built from score spreads, not answer text.
+  - `scripts/first-run.js`: `fs.writeFileSync(...first-run-<n>-<role>.md...)`. The `--reports` option: you explicitly asked for the reports of your own test recordings, so you can read them before anyone else sees the product. The script tells you to delete them afterwards. Without `--reports` it writes nothing.
 
   `scripts/make-pass.js` prints the pass codes it creates; that is what it is for, and it needs no entry because it prints them by a plain variable. `scripts/ledger.js` reads your private CSV and prints counts and follow-ups by initials, never the notes. Treat their output, and any `--out` file, as private.
 - A runtime check. It starts the server, sends a request containing a unique marker string (including a failing request), and asserts the marker never appears on stdout or stderr.
