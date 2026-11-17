@@ -8,3 +8,4 @@ uploads/
 ledger/
 *.ledger.csv
 screenshots/
+.hallmark/

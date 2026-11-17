@@ -5,15 +5,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
   <title>Interview practice</title>
+  <meta name="description" content="Practise a one-way video interview answer and get a report that quotes your own words for every mark.">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to main content</a>
 
   <header class="site-header">
-    <div class="wrap-wide">
+    <div class="container header-row">
       <p class="brand">
-        <svg class="logo" viewBox="0 0 32 32" width="32" height="32" aria-hidden="true" focusable="false"><rect class="logo-bg" width="32" height="32" rx="9"/><rect class="logo-fg" x="7" y="13" width="3.5" height="6" rx="1.75"/><rect class="logo-fg" x="12.75" y="8" width="3.5" height="16" rx="1.75"/><rect class="logo-fg" x="18.5" y="11" width="3.5" height="10" rx="1.75"/></svg>
+        <svg class="logo" viewBox="0 0 32 32" width="28" height="28" aria-hidden="true" focusable="false"><rect class="logo-bg" width="32" height="32" rx="7"/><rect class="logo-fg" x="7" y="13" width="3.5" height="6" rx="1.75"/><rect class="logo-fg" x="12.75" y="8" width="3.5" height="16" rx="1.75"/><rect class="logo-fg" x="18.5" y="11" width="3.5" height="10" rx="1.75"/></svg>
         <span>Interview practice</span>
       </p>
       <p id="mode-banner" class="banner" hidden>Demo mode: sample transcript and scores</p>
@@ -36,21 +37,39 @@
     <!-- Setup: landing page with the consent + question form -->
     <section id="view-setup" class="view landing" aria-labelledby="h-setup" hidden>
       <div class="hero">
-        <div class="hero-inner wrap-wide">
+        <div class="container hero-grid">
           <div class="hero-copy">
-            <h1 id="h-setup" class="hero-title" tabindex="-1">
-              <span class="kicker">Practise your</span>
-              <span class="headline"><span>One-way</span> <span>interview</span></span>
-              <span class="subline">before the real one</span>
-            </h1>
-            <p class="lede">Record an answer under real timing and see where you lose marks. Every mark comes with a quote from your own answer.</p>
-            <div class="sample-row">
+            <h1 id="h-setup" class="hero-title" tabindex="-1">Practise your one-way interview before the real one</h1>
+            <p class="lede">Record an answer under real timing and see where you lose marks.</p>
+            <div class="actions hero-actions">
+              <a class="btn primary" href="#setup-form">Start practising</a>
               <button type="button" id="btn-sample" class="btn">See a sample report</button>
-              <span class="hint">A fixed example, so you can see how marking works before you record anything. It is practice feedback only. It cannot tell you whether you will get a job or pass an interview.</span>
             </div>
+            <p class="hint hero-hint">The sample is a fixed example, so you can see how marking works before you record anything. It is practice feedback only. It cannot tell you whether you will get a job or pass an interview.</p>
           </div>
 
-          <div class="hero-form">
+          <figure class="card mark-example" aria-labelledby="h-mark-example">
+            <figcaption>
+              <h2 id="h-mark-example">One mark from the sample report</h2>
+              <p class="hint">The sample answer was written for this page as an example. It is not a student's recording.</p>
+            </figcaption>
+            <div class="sub mark-sub">
+              <div class="sub-head">
+                <p class="mark-label">Answers the question: direct</p>
+                <span class="sub-score" id="mark-example-score">7 / 10</span>
+              </div>
+              <blockquote id="mark-example-quote">my job was to keep the fair running without cutting the quality for students.</blockquote>
+              <p class="tip" id="mark-example-tip"><strong>Tip: </strong>The answer to the question only appears after the setup. Open with one sentence that says what you did.</p>
+            </div>
+            <p class="mark-why">Every mark comes with a quote from your own answer. The mark, the words it came from, and what to change: every model-scored mark in a report is shown like this.</p>
+            <button type="button" id="btn-sample-2" class="btn">See the whole sample report</button>
+          </figure>
+        </div>
+      </div>
+
+      <section class="section start" aria-label="Start a practice answer">
+        <div class="container start-grid">
+          <div class="start-main">
             <form id="setup-form" class="form-card" novalidate>
               <h2 class="form-title">Start a practice answer</h2>
 
@@ -125,19 +144,19 @@
 
               <div class="field">
                 <label for="answer-time">Time to answer</label>
-                <select id="answer-time" aria-describedby="timing-hint">
+                <div class="select"><select id="answer-time" aria-describedby="timing-hint">
                   <option value="60">1 minute</option>
                   <option value="90">1 minute 30 seconds</option>
                   <option value="120" selected>2 minutes</option>
-                </select>
+                </select></div>
               </div>
 
               <div class="field">
                 <label for="prep-time">Time to prepare</label>
-                <select id="prep-time" aria-describedby="timing-hint">
+                <div class="select"><select id="prep-time" aria-describedby="timing-hint">
                   <option value="30" selected>30 seconds</option>
                   <option value="60">1 minute</option>
-                </select>
+                </select></div>
                 <p id="timing-hint" class="hint">Set these to match your interview invitation if it gives timings. Fluency marks look at how much of the answer time you used.</p>
               </div>
 
@@ -163,6 +182,19 @@
                 <p id="mock-blocked" class="message info" role="status" hidden></p>
               </div>
             </form>
+          </div>
+
+          <aside class="start-side">
+            <section class="gets" aria-labelledby="h-helps">
+              <h2 id="h-helps" class="side-title">What you get</h2>
+              <ul class="gets-list">
+                <li>Timed like the real format: time to prepare, then one take</li>
+                <li>Every model-scored mark comes with a quote from your answer</li>
+                <li>Exact counts of how often you said “I”, “we” and hedging phrases</li>
+                <li>A tighter rewrite that uses only what you said</li>
+                <li>Retry the same question and compare the five parts</li>
+              </ul>
+            </section>
 
             <section id="pass-panel" class="card pass-panel" aria-labelledby="h-pass" hidden>
               <h2 id="h-pass">Season pass</h2>
@@ -191,142 +223,89 @@
                 <p id="pass-keep-status" class="hint" role="status" aria-live="polite"></p>
               </div>
             </section>
+          </aside>
+        </div>
+      </section>
+
+      <section class="section scoring" id="how-scoring" aria-labelledby="h-scoring-intro">
+        <div class="container scoring-grid">
+          <div class="head-block">
+            <h2 id="h-scoring-intro">What's in a report</h2>
+            <p class="section-lede">A practice score out of 100, split into five parts. Under each part you see the quotes from your answer that the marks came from, and what to change next time. Your top two fixes sit at the top.</p>
+          </div>
+          <div class="scoring-body">
+            <table class="parts-table">
+              <caption>How scoring works: an interview answer is marked out of 100, in five parts.</caption>
+              <thead>
+                <tr><th scope="col">Part</th><th scope="col">What it looks at</th><th scope="col" class="num">Points</th></tr>
+              </thead>
+              <tbody>
+                <tr><th scope="row">STAR structure</th><td>Situation and task, action, result, takeaway</td><td class="num">30</td></tr>
+                <tr><th scope="row">Answers the question</th><td>Direct, on topic, complete</td><td class="num">25</td></tr>
+                <tr><th scope="row">Fluency</th><td>Measured from timing and filler words only. It never judges your accent or pronunciation.</td><td class="num">15</td></tr>
+                <tr><th scope="row">Company values</th><td>Evidence of the values you choose or type</td><td class="num">15</td></tr>
+                <tr><th scope="row">Role fit</th><td>Evidence for the role, or the job description you paste</td><td class="num">15</td></tr>
+              </tbody>
+            </table>
+            <p class="hint">Technical and case-study questions use a different split: knowledge and accuracy, use of the case, analysis, and fluency.</p>
+            <p class="hint">Every mark is backed by a quote from your answer, so you can see exactly where it came from. If there is no matching quote, the mark is capped. The score is practice feedback to help you see where you lose marks. It is not a prediction of a real screening result.</p>
           </div>
         </div>
-      </div>
+      </section>
 
-      <div class="wrap-wide band-section">
-        <section class="panel panel-blue on-dark" aria-labelledby="h-helps">
-          <h2 id="h-helps" class="section-title">Here's how it helps you</h2>
-          <div class="helps">
-            <ul class="feature-list">
-              <li><span class="icon-tile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5"/><path d="M9 2h6"/></svg></span><span>Timed like the real format: time to prepare, then one take</span></li>
-              <li><span class="icon-tile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 5h16v11H10l-5 4v-4H4z"/><path d="M8 9h8"/><path d="M8 12h5"/></svg></span><span>Every model-scored mark comes with a quote from your answer</span></li>
-              <li><span class="icon-tile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 20V10"/><path d="M12 20V4"/><path d="M19 20v-7"/></svg></span><span>Exact counts of how often you said "I", "we" and hedging phrases</span></li>
-              <li><span class="icon-tile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/></svg></span><span>A tighter rewrite that uses only what you said</span></li>
-              <li><span class="icon-tile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 12a8 8 0 0 1 14-5.3L20 9"/><path d="M20 4v5h-5"/><path d="M20 12a8 8 0 0 1-14 5.3L4 15"/><path d="M4 20v-5h5"/></svg></span><span>Retry the same question and compare the five parts</span></li>
-            </ul>
-            <dl class="num-grid">
-              <div class="num-card"><dt>5</dt><dd><strong>parts scored</strong> Structure, answering the question, fluency, company fit and role fit.</dd></div>
-              <div class="num-card"><dt>100</dt><dd><strong>points</strong> Each model-scored mark comes with a quote from your answer.</dd></div>
-              <div class="num-card"><dt id="question-count">44</dt><dd><strong>practice questions</strong> Across general, finance, consulting, law, audit and technology.</dd></div>
-              <div class="num-card"><dt>0</dt><dd><strong>recordings kept</strong> Your audio is transcribed and then deleted.</dd></div>
-            </dl>
-          </div>
-        </section>
-      </div>
-
-      <div class="wrap-wide report-intro">
-        <h2 class="section-title">What's in a report</h2>
-        <p class="section-lede">A practice score out of 100, split into five parts. Under each part you see the quotes from your answer that the marks came from, and what to change next time. Your top two fixes sit at the top. It is practice feedback to help you see where you lose marks, not a prediction of a real screening result.</p>
-
-        <figure class="card mark-example" aria-labelledby="h-mark-example">
-          <figcaption>
-            <h3 id="h-mark-example">One mark from the sample report</h3>
-            <p class="hint">The sample answer was written for this page as an example. It is not a student's recording.</p>
-          </figcaption>
-          <div class="sub mark-sub">
-            <div class="sub-head">
-              <p class="mark-label">Answers the question: direct</p>
-              <span class="sub-score" id="mark-example-score">7 / 10</span>
-            </div>
-            <blockquote id="mark-example-quote">my job was to keep the fair running without cutting the quality for students.</blockquote>
-            <p class="tip" id="mark-example-tip"><strong>Tip: </strong>The answer to the question only appears after the setup. Open with one sentence that says what you did.</p>
-          </div>
-          <p class="mark-why">The mark, the words it came from, and what to change. Every model-scored mark in a report is shown like this.</p>
-          <button type="button" id="btn-sample-2" class="btn">See the whole sample report</button>
-        </figure>
-
-        <details class="card how-scoring" id="how-scoring">
-          <summary>How scoring works</summary>
-          <div class="how-body">
-            <p>An interview answer is marked out of 100, in five parts. (Technical and case-study questions use a different split: knowledge and accuracy, use of the case, analysis, and fluency.)</p>
-            <ul class="report-list">
-              <li><strong>STAR structure:</strong> 30 points (situation and task, action, result, takeaway)</li>
-              <li><strong>Answers the question:</strong> 25 points</li>
-              <li><strong>Fluency:</strong> 15 points</li>
-              <li><strong>Company values:</strong> 15 points</li>
-              <li><strong>Role fit:</strong> 15 points</li>
-            </ul>
-            <p>Fluency is measured from timing and filler words only. It never judges your accent or pronunciation.</p>
-            <p>Every mark is backed by a quote from your answer, so you can see exactly where it came from. If there is no matching quote, the mark is capped.</p>
-            <p>The score is practice feedback to help you see where you lose marks. It is not a prediction of a real screening result.</p>
-          </div>
-        </details>
-      </div>
-
-      <div class="wrap-wide band-section feature-rows">
-        <div class="feature-row">
-          <div class="feature-art" aria-hidden="true">
-            <div class="art-card">
-              <div class="art-part"><span>STAR structure</span><b>30</b><i class="w30"></i></div>
-              <div class="art-part"><span>Answers the question</span><b>25</b><i class="w25"></i></div>
-              <div class="art-part"><span>Fluency</span><b>15</b><i class="w15"></i></div>
-              <div class="art-part"><span>Company values</span><b>15</b><i class="w15"></i></div>
-              <div class="art-part"><span>Role fit</span><b>15</b><i class="w15"></i></div>
-            </div>
-          </div>
-          <div class="feature-text">
-            <h3>Marks you can check</h3>
-            <p>The 100 points are split across five parts. Each mark is backed by a quote from your answer, so you can see exactly where it came from. If there is no matching quote, the mark is capped.</p>
-          </div>
-        </div>
-
-        <div class="feature-row flip">
-          <div class="feature-art" aria-hidden="true">
-            <div class="art-card">
-              <p class="art-label">Your question</p>
-              <div class="art-pill">Type the question you expect</div>
-            </div>
-            <div class="art-card">
-              <p class="art-label">Values you want to be marked against</p>
-              <div class="art-pill">Integrity, Client focus, Teamwork</div>
-            </div>
-          </div>
-          <div class="feature-text">
-            <h3>Bring your own question</h3>
-            <p>Pick from the question bank, or type your own question and your own company values. Paste a job description to check role fit. This tool is not connected to any employer.</p>
-          </div>
-        </div>
-
-        <div class="feature-row">
-          <div class="feature-art" aria-hidden="true">
-            <div class="art-card">
-              <p class="art-label">Compared with your last attempt</p>
-              <div class="art-row"><span>STAR structure</span><span class="art-tag">Up</span></div>
-              <div class="art-row"><span>Fluency</span><span class="art-tag similar">Similar</span></div>
-              <div class="art-btns"><span class="art-btn">Copy report</span><span class="art-btn">Download report</span></div>
-            </div>
-          </div>
-          <div class="feature-text">
-            <h3>Keep it and try again</h3>
-            <p>Copy or download your report. Then retry the same question and compare the five parts with your last attempt.</p>
-          </div>
-        </div>
-      </div>
-
-      <div class="wrap-wide">
-        <section class="panel panel-black on-dark" aria-labelledby="h-privacy">
-          <h2 id="h-privacy" class="section-title">Your recording is not kept</h2>
-          <p class="section-lede">Your audio is transcribed and then deleted. The text and scores are shown to you in this page and are not stored, so copy or download your report if you want to keep it.</p>
-          <ul class="tile-grid">
-            <li class="tile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="7" width="12" height="10" rx="2"/><path d="M15 11l6-3v8l-6-3"/><path d="M3 3l18 18"/></svg><strong>No camera, no video</strong><span>Only your microphone is used.</span></li>
-            <li class="tile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/></svg><strong>Microphone off until you record</strong><span>It is not switched on during the countdown.</span></li>
-            <li class="tile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/><path d="M10 11v5"/><path d="M14 11v5"/></svg><strong>Audio deleted</strong><span>From our server, once it has been transcribed.</span></li>
+      <section class="section rows" aria-label="Working with your report">
+        <div class="container">
+          <ul class="row-list">
+            <li class="row">
+              <h3>Bring your own question</h3>
+              <p>Pick from the question bank, or type your own question and your own company values. Paste a job description to check role fit. This tool is not connected to any employer.</p>
+            </li>
+            <li class="row">
+              <h3>Keep it and try again</h3>
+              <p>Copy or download your report. Then retry the same question and compare the five parts with your last attempt.</p>
+            </li>
+            <li class="row">
+              <h3>Marks you can check</h3>
+              <p>The 100 points are split across five parts. Each mark is backed by a quote from your answer, so you can see exactly where it came from. If there is no matching quote, the mark is capped.</p>
+            </li>
           </ul>
-          <a class="privacy-link" href="/privacy.html">Read the privacy notice</a>
-        </section>
-      </div>
-
-      <div class="cta-band on-dark">
-        <div class="wrap-wide">
-          <div>
-            <h2>Ready for a practice run?</h2>
-            <p>One question, one take, one report.</p>
-          </div>
-          <a class="btn inverse" href="#setup-form">Start practising</a>
         </div>
-      </div>
+      </section>
+
+      <section class="band figures-band" aria-label="In numbers">
+        <div class="container">
+          <dl class="figures">
+            <div class="figure-item"><dt id="question-count">44</dt><dd>practice questions, across general, finance, consulting, law, audit and technology</dd></div>
+            <div class="figure-item"><dt>100</dt><dd>points, in five parts</dd></div>
+            <div class="figure-item"><dt>0</dt><dd>recordings kept</dd></div>
+          </dl>
+        </div>
+      </section>
+
+      <section class="section privacy" aria-labelledby="h-privacy">
+        <div class="container privacy-grid">
+          <div class="head-block">
+            <h2 id="h-privacy">Your recording is not kept</h2>
+            <p class="section-lede">Your audio is transcribed and then deleted. The text and scores are shown to you in this page and are not stored, so copy or download your report if you want to keep it.</p>
+            <a class="privacy-link" href="/privacy.html">Read the privacy notice</a>
+          </div>
+          <ul class="panels">
+            <li><strong>No camera, no video</strong><span>Only your microphone is used.</span></li>
+            <li><strong>Microphone off until you record</strong><span>It is not switched on during the countdown.</span></li>
+            <li><strong>Audio deleted</strong><span>From our server, once it has been transcribed.</span></li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="band close-band" aria-labelledby="h-close">
+        <div class="container close-row">
+          <div>
+            <h2 id="h-close">Ready for a practice run?</h2>
+            <p class="lead">One question, one take, one report.</p>
+          </div>
+          <a class="btn primary" href="#setup-form">Start practising</a>
+        </div>
+      </section>
     </section>
 
     <!-- Prep countdown -->
@@ -400,9 +379,9 @@
   </main>
 
   <footer class="site-footer">
-    <div class="wrap-wide">
-      <p>Scores are practice feedback to help you see where you lose marks. They are not a prediction of any interview result.</p>
-      <p class="footer-links"><a href="/privacy.html">Privacy</a> <span aria-hidden="true">·</span> <a href="/terms.html">Terms</a></p>
+    <div class="container">
+      <p class="footer-statement">Scores are practice feedback to help you see where you lose marks. They are not a prediction of any interview result.</p>
+      <p class="footer-links"><a href="/privacy.html">Privacy</a> <a href="/terms.html">Terms</a></p>
       <p id="footer-contact" class="footer-contact footer-links" hidden>Questions or problems? Contact <a id="footer-contact-link" href="#"></a>.</p>
     </div>
   </footer>

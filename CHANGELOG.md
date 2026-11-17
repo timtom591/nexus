@@ -2,6 +2,38 @@
 
 Versions are named `v<major>.<minor>`. The minor number goes up for small changes, the major number for big ones such as new features. Each version is one commit on `develop` with a git tag `vX.Y`; there are no per-version branches.
 
+## v8.0: a calmer, more professional page
+
+The founder asked for the page to look more professional. A full redesign with the Hallmark design skill: the same content and wiring, a new system and a new composition. A big visual change, so the major number goes up.
+
+**The system (Console theme)**
+- Calm type in the system's own sans at medium weight, sentence case, tight tracking. The old page set the headline in shouting blue capitals with a tilted italic kicker.
+- One action colour: amber for the single primary button. Measurements (scores, timers, counts) are set in a monospaced face in cool blue, so a number reads as a reading.
+- Hairline panels with no shadows, replacing blue and navy colour panels, yellow icon tiles, red pill buttons and cards nested inside cards.
+- Dark mode is Console's graphite; light mode is its warm paper colourway. Every colour token kept its name, so all contrast checks still apply and pass in both modes.
+- System fonts only, as before: the strict security policy allows no web fonts.
+
+**The landing page, recomposed**
+- Hero: the head, one line and two actions ("Start practising", "See a sample report") beside one marked excerpt from the sample report, set large as a record with the score in the measured face. All of it fits the first screen at 1280 by 800.
+- The setup form now has its own section, with "What you get" and the season pass beside it on wide screens.
+- "What's in a report": the five parts and their points as a table, replacing a decorative bar chart and a collapsed details box.
+- The three feature rows are now hairline rows, with no zig-zag.
+- A figures band: 44 questions, 100 points, 0 recordings kept.
+- Privacy as three facts cut from one surface, then a closing band and a footer statement.
+
+**Kept:** every id, field, handler, link and script; every string a test reads; all page content. The redesign linter's record shows 4 of 4 links and 1 of 1 field kept, and 629 tests pass.
+
+**Changed wording, with reasons**
+- The head "Practise your / One-way interview / before the real one", split across three styles, is now one sentence: "Practise your one-way interview before the real one". A head set three ways is a gate failure.
+- "Every mark comes with a quote from your own answer" moved from the hero into the marked excerpt, so the hero line stays one sentence.
+- "Here's how it helps you" became "What you get".
+- The hint by the sample button now starts "The sample is a fixed example".
+- The figure "5 parts scored" folded into "100 points, in five parts".
+
+**Dropped:** the decorative icons and the bar-chart picture of the five parts (both hidden from screen readers; the table now carries the parts).
+
+**Checked:** in headless Chrome at 1280, 1440 and 390 px wide, in dark and light mode, the landing page and a full sample report. The redesign linter went from 6 Floor failures and 46 reflex findings to none. Not checked: a real phone, and the privacy and terms pages beyond their heading styles.
+
 ## v7.5: handoff notes up to date
 
 Documentation only; no code changed.

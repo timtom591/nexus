@@ -32,6 +32,10 @@ The link opens only for people the owner has shared the document with. For a Goo
 
 What Claude is doing in the current build session, newest first. Each version also has a full entry in `CHANGELOG.md`.
 
+**17 Nov 2026**
+
+- **Done, v8.0: a calmer, more professional page.** A full redesign: calm type, one amber action, scores in a measured face, hairline panels instead of colour blocks, in both dark and light mode. The hero now shows one real marked excerpt beside the headline. All content, ids and tests kept. Checked in headless Chrome at desktop and phone widths.
+
 **14 Nov 2026**
 
 - **Next: nothing queued for Claude.** Everything the last council approved is built. The next step is yours: record three voice notes and run the real-key test (`docs/real-test-checklist.md` section 2a), then bring the output back.
