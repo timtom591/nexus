@@ -34,6 +34,7 @@ What Claude is doing in the current build session, newest first. Each version al
 
 **17 Nov 2026**
 
+- **Done, v9.0: a bolder, cleaner page.** A second redesign, using the Awwwards "clean" collection as the reference: poster-scale headlines, lots of white, one loud lime field, black pill buttons. The hero now shows the prep screen with its 0:30 countdown, the first thing a student sees. All content, ids and tests kept.
 - **Done, v8.0: a calmer, more professional page.** A full redesign: calm type, one amber action, scores in a measured face, hairline panels instead of colour blocks, in both dark and light mode. The hero now shows one real marked excerpt beside the headline. All content, ids and tests kept. Checked in headless Chrome at desktop and phone widths.
 
 **14 Nov 2026**

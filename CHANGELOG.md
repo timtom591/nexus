@@ -2,6 +2,26 @@
 
 Versions are named `v<major>.<minor>`. The minor number goes up for small changes, the major number for big ones such as new features. Each version is one commit on `develop` with a git tag `vX.Y`; there are no per-version branches.
 
+## v9.0: a bolder, cleaner page
+
+The founder asked for the UI to be fixed with no restrictions, using the Awwwards "clean" collection as the reference. A second full redesign with the Hallmark design skill, this time as a custom direction rather than a catalogue theme. A big visual change, so the major number goes up.
+
+**What the references share, and what this page takes from them:** poster-scale headlines against a lot of white, one confident colour used as a big field rather than a trim, black pill buttons, and the product shown at full size.
+
+**The idea:** the page walks through the interview's own three moments. First the question with its countdown, then your answer (the setup form), then the marked report.
+
+**Added and changed**
+- Hero: a poster-scale headline beside the prep screen, built as a lime panel: "Time to prepare", a large 0:30, a progress bar that drains over 30 seconds (still when reduced motion is on), and a real question from the bank. It replaces the marked excerpt in the hero.
+- Look: a near-white ground, ink-black type and pill buttons, lime as the one loud field, red-orange for focus rings and quote marks. Headlines are larger and tighter. Dark mode keeps the same idea on a near-black ground, with lime as the action colour. All contrast checks pass in both modes.
+- "Then, the report": the marked excerpt now has its own section, with the quote set large.
+- The five-part table, the rows and the closing band are set larger. The figures (44, 100, 0) are poster numerals on the lime field. The season pass sits in an ink panel.
+
+**Kept:** every id, field, handler, link and script, and every string a test reads. The redesign linter shows 4 of 4 links and 1 of 1 field kept; 629 tests pass.
+
+**New copy:** the caption under the prep screen ("The first thing you see: one question and a countdown, like the real thing.") and the heading "Then, the report". The question in the prep screen is the first one in the question bank.
+
+**Checked:** in headless Chrome at 1280, 1440 and 390 px wide, in dark and light mode. The linter shows no failures; its one warning is the straight apostrophes the tests pin word for word. Not checked on a real phone.
+
 ## v8.0: a calmer, more professional page
 
 The founder asked for the page to look more professional. A full redesign with the Hallmark design skill: the same content and wiring, a new system and a new composition. A big visual change, so the major number goes up.
